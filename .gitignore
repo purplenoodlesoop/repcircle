@@ -1,0 +1,9 @@
+client/.dart_tool/
+client/.flutter-plugins-dependencies
+client/build/
+client/.idea/
+client/*.iml
+server/repcircle
+data/
+checks/
+*.log

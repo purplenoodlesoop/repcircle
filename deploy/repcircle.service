@@ -1,0 +1,20 @@
+# Example only. Install runtime at /opt/repcircle, update PUBLIC_ORIGIN.
+[Unit]
+Description=RepCircle private activity circles
+After=network.target
+[Service]
+DynamicUser=true
+StateDirectory=repcircle
+WorkingDirectory=/opt/repcircle
+ExecStart=/opt/repcircle/server
+Environment=LISTEN_ADDR=127.0.0.1:8080
+Environment=DATA_FILE=/var/lib/repcircle/state.json
+Environment=WEB_DIR=/opt/repcircle/web
+Environment=PUBLIC_ORIGIN=https://repcircle.example.com
+Restart=on-failure
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+[Install]
+WantedBy=multi-user.target
