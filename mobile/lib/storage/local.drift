@@ -1,0 +1,42 @@
+CREATE TABLE memberships (
+  group_id TEXT NOT NULL PRIMARY KEY,
+  member_id TEXT NOT NULL,
+  token TEXT NOT NULL,
+  invite TEXT NOT NULL,
+  name TEXT NOT NULL,
+  nickname TEXT NOT NULL,
+  creator BOOLEAN NOT NULL
+) AS CircleRow;
+
+CREATE TABLE enrolments (
+  token TEXT NOT NULL PRIMARY KEY,
+  invite TEXT,
+  name TEXT NOT NULL,
+  nickname TEXT NOT NULL,
+  timezone TEXT NOT NULL
+) AS EnrolmentRow;
+
+CREATE TABLE log_sequence (
+  id INTEGER NOT NULL PRIMARY KEY CHECK (id = 0),
+  next INTEGER NOT NULL
+) AS LogSequenceRow;
+
+allCircles: SELECT * FROM memberships ORDER BY rowid;
+
+putCircle: INSERT OR REPLACE INTO memberships
+  (group_id, member_id, token, invite, name, nickname, creator)
+  VALUES (:group_id, :member_id, :token, :invite, :name, :nickname, :creator);
+
+setInvite: UPDATE memberships SET invite = :invite WHERE group_id = :group_id;
+
+pendingEnrolment: SELECT * FROM enrolments ORDER BY rowid LIMIT 1;
+
+putEnrolment: INSERT OR REPLACE INTO enrolments
+  (token, invite, name, nickname, timezone)
+  VALUES (:token, :invite, :name, :nickname, :timezone);
+
+dropEnrolment: DELETE FROM enrolments WHERE token = :token;
+
+nextLogSequence: INSERT INTO log_sequence (id, next) VALUES (0, 1)
+  ON CONFLICT (id) DO UPDATE SET next = next + 1
+  RETURNING next;

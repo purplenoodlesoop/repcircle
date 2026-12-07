@@ -22,6 +22,8 @@
       perSystem.imports = with nixosModules; [
         tasks
         ./nix/proto.nix
+        ./nix/pwa.nix
+        ./nix/mobile.nix
         ./nix/checks.nix
         ./nix/tasks.nix
       ];
