@@ -7,6 +7,13 @@
       url = "github:purplenoodlesoop/core-flake";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    # The shared hlint ruleset and fourmolu configuration, with the tools that
+    # read them, so the rules live in one place for every Haskell project.
+    ai-haskell-linter = {
+      url = "github:purplenoodlesoop/ai_haskell_linter";
+      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.core-flake.follows = "core-flake";
+    };
     # The contract as last deployed; buf breaking compares against it.
     proto-baseline = {
       url = "github:purplenoodlesoop/repcircle/956918ca7dcb4a37094cde7fb5c84bec6d888cca";
@@ -15,12 +22,18 @@
   };
 
   outputs =
-    { core-flake, proto-baseline, ... }:
+    {
+      core-flake,
+      proto-baseline,
+      ai-haskell-linter,
+      ...
+    }:
     with core-flake;
     lib.evalFlake {
-      specialArgs = { inherit proto-baseline; };
+      specialArgs = { inherit proto-baseline ai-haskell-linter; };
       perSystem.imports = with nixosModules; [
         tasks
+        ./nix/haskell.nix
         ./nix/proto.nix
         ./nix/pwa.nix
         ./nix/mobile.nix

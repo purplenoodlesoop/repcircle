@@ -1,0 +1,76 @@
+cabal-version:      3.0
+name:               repcircle-core
+version:            0.1.0.0
+synopsis:           The pure rules of RepCircle
+license:            MIT
+build-type:         Simple
+
+common lang
+    default-language: GHC2021
+    default-extensions:
+        DerivingStrategies
+        DerivingVia
+        DeriveAnyClass
+        GeneralizedNewtypeDeriving
+        LambdaCase
+        MultiWayIf
+        BlockArguments
+        ViewPatterns
+        PatternSynonyms
+        QuasiQuotes
+        ApplicativeDo
+        OverloadedStrings
+        OverloadedLabels
+        OverloadedRecordDot
+        DuplicateRecordFields
+        NoFieldSelectors
+        RecordWildCards
+        NamedFieldPuns
+        TypeFamilies
+        DataKinds
+        FunctionalDependencies
+        UndecidableInstances
+    ghc-options:
+        -Wall
+        -Wcompat
+        -Widentities
+        -Wmissing-export-lists
+        -Wmissing-home-modules
+        -Wmissing-deriving-strategies
+        -Wpartial-fields
+        -Wredundant-constraints
+        -Woperator-whitespace
+        -Wredundant-bang-patterns
+        -Wunused-type-patterns
+        -Wunused-packages
+
+library
+    import:          lang
+    hs-source-dirs:  src
+    exposed-modules:
+        RepCircle.Core.Day
+        RepCircle.Core.Error
+        RepCircle.Core.Invite
+        RepCircle.Core.Limits
+        RepCircle.Core.LogKey
+        RepCircle.Core.Ranking
+        RepCircle.Core.Validation
+    build-depends:
+        base >=4.20 && <5,
+        text >=2.0 && <2.2,
+        time >=1.12 && <1.15,
+        tz >=0.1.3 && <0.2
+
+test-suite repcircle-core-test
+    import:          lang
+    type:            exitcode-stdio-1.0
+    hs-source-dirs:  test
+    main-is:         Main.hs
+    build-depends:
+        base >=4.20 && <5,
+        containers >=0.6 && <0.8,
+        hedgehog >=1.4 && <1.6,
+        repcircle-core,
+        text >=2.0 && <2.2,
+        time >=1.12 && <1.15,
+        tz >=0.1.3 && <0.2

@@ -1,4 +1,4 @@
-{ pkgs, ... }:
+{ pkgs, ai-haskell-linter, ... }:
 let
   reroot = ''
     set -euo pipefail
@@ -6,6 +6,8 @@ let
   '';
 
   nix = "${pkgs.nix}/bin/nix";
+
+  inherit (ai-haskell-linter.packages.${pkgs.stdenv.hostPlatform.system}) fourmolu fourmolu-config;
 
   checks = names: ''
     ${reroot}
@@ -39,21 +41,22 @@ in
     };
 
     fmt = {
-      description = "Format the Nix and the contract in place";
+      description = "Format the Nix, the Haskell and the contract in place";
       body = ''
         ${reroot}
         ${pkgs.nixfmt}/bin/nixfmt flake.nix nix/*.nix
         ${pkgs.buf}/bin/buf format --write
+        LANG=C.UTF-8 ${fourmolu}/bin/fourmolu --config ${fourmolu-config} --mode inplace backend/repcircle-core/src backend/repcircle-core/test
       '';
     };
 
     fmt-check = {
-      description = "Check that the Nix and the contract are formatted";
+      description = "Check that the Nix, the Haskell and the contract are formatted";
       body = checks "fmt-check buf-format";
     };
 
     lint-check = {
-      description = "Lint the Nix and the contract, and check the contract against the baseline";
+      description = "Lint the Nix, the Haskell and the contract, and check the contract against the baseline";
       body = checks "lint-check buf-lint buf-breaking";
     };
 

@@ -1,5 +1,28 @@
 {
   "nodes": {
+    "ai-haskell-linter": {
+      "inputs": {
+        "core-flake": [
+          "core-flake"
+        ],
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1789171471,
+        "narHash": "sha256-HUAPzUkzDl7jkg4/NJiFRB8kxdQFJwJ8YNNtXdUb+go=",
+        "owner": "purplenoodlesoop",
+        "repo": "ai_haskell_linter",
+        "rev": "eaf4c5efb5ffcfe0bb5df5d3cacf644acc3e0cd7",
+        "type": "github"
+      },
+      "original": {
+        "owner": "purplenoodlesoop",
+        "repo": "ai_haskell_linter",
+        "type": "github"
+      }
+    },
     "core-flake": {
       "inputs": {
         "flake-utils": "flake-utils",
@@ -74,6 +97,7 @@
     },
     "root": {
       "inputs": {
+        "ai-haskell-linter": "ai-haskell-linter",
         "core-flake": "core-flake",
         "nixpkgs": "nixpkgs",
         "proto-baseline": "proto-baseline"
