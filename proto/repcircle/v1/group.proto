@@ -1,0 +1,46 @@
+syntax = "proto3";
+
+package repcircle.v1;
+
+service Groups {
+  rpc CreateGroup(CreateGroupRequest) returns (CreateGroupResponse);
+  rpc JoinGroup(JoinGroupRequest) returns (JoinGroupResponse);
+  rpc RotateInvite(RotateInviteRequest) returns (RotateInviteResponse);
+}
+
+message Invite {
+  string code = 1;
+}
+
+message Membership {
+  string group_id = 1;
+  string member_id = 2;
+  Invite invite = 3;
+}
+
+message CreateGroupRequest {
+  string name = 1;
+  string nickname = 2;
+  string timezone = 3;
+  string token = 4;
+}
+
+message CreateGroupResponse {
+  Membership membership = 1;
+}
+
+message JoinGroupRequest {
+  string invite = 1;
+  string nickname = 2;
+  string token = 3;
+}
+
+message JoinGroupResponse {
+  Membership membership = 1;
+}
+
+message RotateInviteRequest {}
+
+message RotateInviteResponse {
+  Invite invite = 1;
+}

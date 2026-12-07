@@ -1,0 +1,53 @@
+syntax = "proto3";
+
+package repcircle.v1;
+
+service Board {
+  rpc Watch(WatchRequest) returns (stream WatchResponse);
+  rpc Log(LogRequest) returns (LogResponse);
+}
+
+enum Activity {
+  ACTIVITY_UNSPECIFIED = 0;
+  ACTIVITY_SQUATS = 1;
+  ACTIVITY_PUSHUPS = 2;
+  ACTIVITY_STEPS = 3;
+}
+
+message Standing {
+  string member_id = 1;
+  string nickname = 2;
+  int64 total = 3;
+  int32 rank = 4;
+}
+
+message Leaderboard {
+  Activity activity = 1;
+  repeated Standing standings = 2;
+}
+
+message Snapshot {
+  string group_id = 1;
+  string name = 2;
+  string timezone = 3;
+  string day = 4;
+  string creator_member_id = 5;
+  repeated Leaderboard leaderboards = 6;
+}
+
+message WatchRequest {}
+
+message WatchResponse {
+  Snapshot snapshot = 1;
+}
+
+message LogRequest {
+  Activity activity = 1;
+  int64 amount = 2;
+  string day = 3;
+  string key = 4;
+}
+
+message LogResponse {
+  Snapshot snapshot = 1;
+}
