@@ -21,6 +21,7 @@
       specialArgs = { inherit proto-baseline; };
       perSystem.imports = with nixosModules; [
         tasks
+        ./nix/haskell.nix
         ./nix/proto.nix
         ./nix/checks.nix
         ./nix/tasks.nix
