@@ -27,6 +27,7 @@ A mobile-first Flutter Web PWA for private friend groups ("circles"): no account
 - `board.proto`: service `Board`
   - `Watch() → stream Snapshot`
   - `Log(activity, amount, day, key) → Snapshot`
+- Each call has its own `<Call>Request` and `<Call>Response` message, as buf's STANDARD lint requires: the arguments above are the request's fields, and the response carries the result above in one field (`CreateGroupResponse.membership`, `JoinGroupResponse.membership`, `RotateInviteResponse.invite`, each `WatchResponse.snapshot`, `LogResponse.snapshot`). Ids, tokens and invites are strings, counts are `int64`, activities are an enum, and the per-activity standings list is the message `Leaderboard`.
 - `Membership` carries the group id, member id and current invite. `Snapshot` carries the group's id, name and timezone, the day (`YYYY-MM-DD`), the creator's member id, and one ranked list of standings per activity.
 - Calls after enrolment carry `authorization: Bearer <token>` in metadata.
 - Every call carries `x-repcircle-protocol: <n>`. The server refuses a lower `n` than its own with `FAILED_PRECONDITION`, and the app renders that as "A new version is available - reload".
