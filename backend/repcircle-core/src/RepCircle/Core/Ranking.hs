@@ -5,14 +5,14 @@ module RepCircle.Core.Ranking
   ) where
 
 import Data.Int (Int64)
-import Data.List (sortOn)
+import Data.List (mapAccumL, sortOn)
 import Data.Ord (Down (..))
-import Data.Text (Text)
+import Data.Text qualified as T
 import GHC.Generics (Generic)
 
 data Standing = Standing
-  { memberId :: Text
-  , nickname :: Text
+  { memberId :: T.Text
+  , nickname :: T.Text
   , total :: Int64
   }
   deriving stock (Eq, Show, Generic)
@@ -24,9 +24,12 @@ data Ranked = Ranked
   deriving stock (Eq, Show, Generic)
 
 rank :: [Standing] -> [Ranked]
-rank = reverse . foldl' place [] . zip [1 ..] . sortOn order
+rank = snd . mapAccumL place (0, Nothing) . sortOn order
  where
   order s = (Down s.total, s.nickname, s.memberId)
-  place ranked (position, s) = case ranked of
-    previous : _ | previous.standing.total == s.total -> Ranked previous.rank s : ranked
-    _ -> Ranked position s : ranked
+  place (position, previous) s =
+    let here = position + 1
+        ranked = case previous of
+          Just above | above.standing.total == s.total -> Ranked above.rank s
+          _ -> Ranked here s
+     in ((here, Just ranked), ranked)

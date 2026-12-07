@@ -6,14 +6,13 @@ module RepCircle.Core.LogKey
   , decideLog
   ) where
 
-import Data.Text (Text)
 import Data.Text qualified as T
 import Data.Time (Day)
 import RepCircle.Core.Error (InputError (..), LogError (..))
 import RepCircle.Core.Limits (Usage, admitEntry)
 import RepCircle.Core.Validation (Amount)
 
-newtype LogKey = LogKey Text
+newtype LogKey = LogKey T.Text
   deriving stock (Eq, Ord, Show)
 
 data LogDecision
@@ -21,12 +20,12 @@ data LogDecision
   | Add
   deriving stock (Eq, Show, Enum, Bounded)
 
-logKey :: Text -> Either InputError LogKey
+logKey :: T.Text -> Either InputError LogKey
 logKey text
   | T.null text || T.length text > 64 = Left MalformedKey
   | otherwise = Right (LogKey text)
 
-logKeyText :: LogKey -> Text
+logKeyText :: LogKey -> T.Text
 logKeyText (LogKey text) = text
 
 decideLog :: Bool -> Day -> Day -> Usage -> Amount -> Either LogError LogDecision

@@ -8,7 +8,7 @@ import Data.List (sortOn)
 import Data.Map.Strict qualified as Map
 import Data.Ord (Down (..))
 import Data.Set qualified as Set
-import Data.Text (Text)
+import Data.Text qualified as T
 import Data.Text.Encoding (encodeUtf8)
 import Data.Time (LocalTime (..), UTCTime (..), addDays, addUTCTime, fromGregorian, midnight)
 import Data.Time.Clock.POSIX (posixSecondsToUTCTime)
@@ -28,8 +28,8 @@ import System.Exit (exitFailure)
 main :: IO ()
 main = do
   passed <-
-    checkParallel
-      $ Group
+    checkParallel $
+      Group
         "repcircle-core"
         [ ("prop_ranking", prop_ranking)
         , ("prop_dayBoundary", prop_dayBoundary)
@@ -44,10 +44,10 @@ prop_ranking = property do
   ids <- forAll (Gen.set (Range.linear 0 30) (Gen.text (Range.singleton 4) Gen.alphaNum))
   standings <- forAll (traverse standing (Set.toList ids))
   let ranked = rank standings
-      ordered = map (.standing) ranked
-      totals = map (.total) standings
+      ordered = fmap (.standing) ranked
+      totals = fmap (.total) standings
   ordered === sortOn (\s -> (Down s.total, s.nickname, s.memberId)) standings
-  map (.rank) ranked === map (\s -> 1 + length (filter (> s.total) totals)) ordered
+  fmap (.rank) ranked === fmap (\s -> 1 + length (filter (> s.total) totals)) ordered
  where
   standing memberId = Standing memberId <$> Gen.element ["ann", "bob", "cy"] <*> Gen.int64 (Range.linear 0 5)
 
@@ -81,12 +81,12 @@ prop_logKeyOnce = property do
   once <- evalEither (foldlM step Map.empty logs)
   twice <- evalEither (foldlM step once logs)
   twice === once
-  Map.keysSet once === Set.fromList (map fst requests)
+  Map.keysSet once === Set.fromList (fmap fst requests)
  where
   request = (,) <$> Gen.element ["k1", "k2", "k3", "k4"] <*> Gen.int64 (Range.linear 1 1000)
   today = fromGregorian 2026 12 8
   total = sum . Map.elems
-  step :: Map.Map Text Int64 -> (Text, Amount) -> Either LogError (Map.Map Text Int64)
+  step :: Map.Map T.Text Int64 -> (T.Text, Amount) -> Either LogError (Map.Map T.Text Int64)
   step logged (key, added) = do
     decision <- decideLog (Map.member key logged) today today (Usage (Map.size logged) (total logged)) added
     pure case decision of
