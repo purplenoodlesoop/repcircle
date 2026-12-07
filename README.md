@@ -95,7 +95,7 @@ A reverse proxy must support long-lived streamed HTTP responses without bufferin
 
 Create/join are rate-limited to 30 requests/hour per direct peer IP; forwarded IP headers are intentionally not trusted. Behind a proxy, all users can share that limit. Configure a per-client limiter at the trusted edge and revisit this deliberate small-group cap before wider use. This is not a comprehensive DDoS defense. Do not serve private database files from the web directory.
 
-The included deployment snippets are examples, not an installed or verified host configuration. There has been no public publication, server deployment, domain change or paid resource creation.
+The included deployment snippets are examples, not an installed or verified host configuration. This repository is the public source; it describes no hosted instance.
 
 ## Regenerate bindings
 
