@@ -46,7 +46,7 @@ in
         ${reroot}
         ${pkgs.nixfmt}/bin/nixfmt flake.nix nix/*.nix
         ${pkgs.buf}/bin/buf format --write
-        LANG=C.UTF-8 ${fourmolu}/bin/fourmolu --config ${fourmolu-config} --mode inplace backend/repcircle-core/src backend/repcircle-core/test backend/repcircle-server/src backend/repcircle-server/test
+        LANG=C.UTF-8 ${fourmolu}/bin/fourmolu --config ${fourmolu-config} --mode inplace backend/repcircle-core/src backend/repcircle-core/test backend/repcircle-server/src backend/repcircle-server/test backend/repcircle-server/app
       '';
     };
 
