@@ -12,6 +12,7 @@ dependencies:
   caffeine: ^5.0.0
   drift: ^2.35.0
   fast_immutable_collections: ^11.2.0
+  fixnum: ^1.1.1
   flutter:
     sdk: flutter
   flutter_caffeine: ^5.0.0

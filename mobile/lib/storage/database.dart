@@ -5,12 +5,21 @@ import "package:repcircle/storage/opener_native.dart"
 
 part "database.g.dart";
 
-@DriftDatabase(include: {"local.drift"})
+@DriftDatabase(include: {"local.drift", "pending.drift"})
 base class LocalDatabase extends _$LocalDatabase {
   LocalDatabase(super.e);
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+    onUpgrade: (m, from, to) async {
+      if (from < 2) {
+        await m.createTable(pendingEntries);
+      }
+    },
+  );
 }
 
 final database = Store<LocalDatabase>.accum((ctx) {

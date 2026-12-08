@@ -1,0 +1,16 @@
+CREATE TABLE pending_entries (
+  log_key TEXT NOT NULL,
+  group_id TEXT NOT NULL,
+  activity INTEGER NOT NULL,
+  amount INTEGER NOT NULL,
+  day TEXT NOT NULL,
+  PRIMARY KEY (group_id, log_key)
+) AS PendingRow;
+
+allPending: SELECT * FROM pending_entries ORDER BY rowid;
+
+putPending: INSERT INTO pending_entries (log_key, group_id, activity, amount, day)
+  VALUES (:log_key, :group_id, :activity, :amount, :day);
+
+dropPending: DELETE FROM pending_entries
+  WHERE group_id = :group_id AND log_key = :log_key;

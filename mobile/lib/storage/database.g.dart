@@ -3,6 +3,373 @@
 part of 'database.dart';
 
 // ignore_for_file: type=lint
+class PendingEntries extends Table with TableInfo<PendingEntries, PendingRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  PendingEntries(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _logKeyMeta = const VerificationMeta('logKey');
+  late final GeneratedColumn<String> logKey = GeneratedColumn<String>(
+    'log_key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
+  static const VerificationMeta _groupIdMeta = const VerificationMeta(
+    'groupId',
+  );
+  late final GeneratedColumn<String> groupId = GeneratedColumn<String>(
+    'group_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
+  static const VerificationMeta _activityMeta = const VerificationMeta(
+    'activity',
+  );
+  late final GeneratedColumn<int> activity = GeneratedColumn<int>(
+    'activity',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
+  static const VerificationMeta _amountMeta = const VerificationMeta('amount');
+  late final GeneratedColumn<int> amount = GeneratedColumn<int>(
+    'amount',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
+  static const VerificationMeta _dayMeta = const VerificationMeta('day');
+  late final GeneratedColumn<String> day = GeneratedColumn<String>(
+    'day',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    logKey,
+    groupId,
+    activity,
+    amount,
+    day,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'pending_entries';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<PendingRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('log_key')) {
+      context.handle(
+        _logKeyMeta,
+        logKey.isAcceptableOrUnknown(data['log_key']!, _logKeyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_logKeyMeta);
+    }
+    if (data.containsKey('group_id')) {
+      context.handle(
+        _groupIdMeta,
+        groupId.isAcceptableOrUnknown(data['group_id']!, _groupIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_groupIdMeta);
+    }
+    if (data.containsKey('activity')) {
+      context.handle(
+        _activityMeta,
+        activity.isAcceptableOrUnknown(data['activity']!, _activityMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_activityMeta);
+    }
+    if (data.containsKey('amount')) {
+      context.handle(
+        _amountMeta,
+        amount.isAcceptableOrUnknown(data['amount']!, _amountMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_amountMeta);
+    }
+    if (data.containsKey('day')) {
+      context.handle(
+        _dayMeta,
+        day.isAcceptableOrUnknown(data['day']!, _dayMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dayMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {groupId, logKey};
+  @override
+  PendingRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PendingRow(
+      logKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}log_key'],
+      )!,
+      groupId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}group_id'],
+      )!,
+      activity: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}activity'],
+      )!,
+      amount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}amount'],
+      )!,
+      day: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}day'],
+      )!,
+    );
+  }
+
+  @override
+  PendingEntries createAlias(String alias) {
+    return PendingEntries(attachedDatabase, alias);
+  }
+
+  @override
+  List<String> get customConstraints => const [
+    'PRIMARY KEY(group_id, log_key)',
+  ];
+  @override
+  bool get dontWriteConstraints => true;
+}
+
+class PendingRow extends DataClass implements Insertable<PendingRow> {
+  final String logKey;
+  final String groupId;
+  final int activity;
+  final int amount;
+  final String day;
+  const PendingRow({
+    required this.logKey,
+    required this.groupId,
+    required this.activity,
+    required this.amount,
+    required this.day,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['log_key'] = Variable<String>(logKey);
+    map['group_id'] = Variable<String>(groupId);
+    map['activity'] = Variable<int>(activity);
+    map['amount'] = Variable<int>(amount);
+    map['day'] = Variable<String>(day);
+    return map;
+  }
+
+  PendingEntriesCompanion toCompanion(bool nullToAbsent) {
+    return PendingEntriesCompanion(
+      logKey: Value(logKey),
+      groupId: Value(groupId),
+      activity: Value(activity),
+      amount: Value(amount),
+      day: Value(day),
+    );
+  }
+
+  factory PendingRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PendingRow(
+      logKey: serializer.fromJson<String>(json['log_key']),
+      groupId: serializer.fromJson<String>(json['group_id']),
+      activity: serializer.fromJson<int>(json['activity']),
+      amount: serializer.fromJson<int>(json['amount']),
+      day: serializer.fromJson<String>(json['day']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'log_key': serializer.toJson<String>(logKey),
+      'group_id': serializer.toJson<String>(groupId),
+      'activity': serializer.toJson<int>(activity),
+      'amount': serializer.toJson<int>(amount),
+      'day': serializer.toJson<String>(day),
+    };
+  }
+
+  PendingRow copyWith({
+    String? logKey,
+    String? groupId,
+    int? activity,
+    int? amount,
+    String? day,
+  }) => PendingRow(
+    logKey: logKey ?? this.logKey,
+    groupId: groupId ?? this.groupId,
+    activity: activity ?? this.activity,
+    amount: amount ?? this.amount,
+    day: day ?? this.day,
+  );
+  PendingRow copyWithCompanion(PendingEntriesCompanion data) {
+    return PendingRow(
+      logKey: data.logKey.present ? data.logKey.value : this.logKey,
+      groupId: data.groupId.present ? data.groupId.value : this.groupId,
+      activity: data.activity.present ? data.activity.value : this.activity,
+      amount: data.amount.present ? data.amount.value : this.amount,
+      day: data.day.present ? data.day.value : this.day,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PendingRow(')
+          ..write('logKey: $logKey, ')
+          ..write('groupId: $groupId, ')
+          ..write('activity: $activity, ')
+          ..write('amount: $amount, ')
+          ..write('day: $day')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(logKey, groupId, activity, amount, day);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PendingRow &&
+          other.logKey == this.logKey &&
+          other.groupId == this.groupId &&
+          other.activity == this.activity &&
+          other.amount == this.amount &&
+          other.day == this.day);
+}
+
+class PendingEntriesCompanion extends UpdateCompanion<PendingRow> {
+  final Value<String> logKey;
+  final Value<String> groupId;
+  final Value<int> activity;
+  final Value<int> amount;
+  final Value<String> day;
+  final Value<int> rowid;
+  const PendingEntriesCompanion({
+    this.logKey = const Value.absent(),
+    this.groupId = const Value.absent(),
+    this.activity = const Value.absent(),
+    this.amount = const Value.absent(),
+    this.day = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  PendingEntriesCompanion.insert({
+    required String logKey,
+    required String groupId,
+    required int activity,
+    required int amount,
+    required String day,
+    this.rowid = const Value.absent(),
+  }) : logKey = Value(logKey),
+       groupId = Value(groupId),
+       activity = Value(activity),
+       amount = Value(amount),
+       day = Value(day);
+  static Insertable<PendingRow> custom({
+    Expression<String>? logKey,
+    Expression<String>? groupId,
+    Expression<int>? activity,
+    Expression<int>? amount,
+    Expression<String>? day,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (logKey != null) 'log_key': logKey,
+      if (groupId != null) 'group_id': groupId,
+      if (activity != null) 'activity': activity,
+      if (amount != null) 'amount': amount,
+      if (day != null) 'day': day,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  PendingEntriesCompanion copyWith({
+    Value<String>? logKey,
+    Value<String>? groupId,
+    Value<int>? activity,
+    Value<int>? amount,
+    Value<String>? day,
+    Value<int>? rowid,
+  }) {
+    return PendingEntriesCompanion(
+      logKey: logKey ?? this.logKey,
+      groupId: groupId ?? this.groupId,
+      activity: activity ?? this.activity,
+      amount: amount ?? this.amount,
+      day: day ?? this.day,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (logKey.present) {
+      map['log_key'] = Variable<String>(logKey.value);
+    }
+    if (groupId.present) {
+      map['group_id'] = Variable<String>(groupId.value);
+    }
+    if (activity.present) {
+      map['activity'] = Variable<int>(activity.value);
+    }
+    if (amount.present) {
+      map['amount'] = Variable<int>(amount.value);
+    }
+    if (day.present) {
+      map['day'] = Variable<String>(day.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PendingEntriesCompanion(')
+          ..write('logKey: $logKey, ')
+          ..write('groupId: $groupId, ')
+          ..write('activity: $activity, ')
+          ..write('amount: $amount, ')
+          ..write('day: $day, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class Memberships extends Table with TableInfo<Memberships, CircleRow> {
   @override
   final GeneratedDatabase attachedDatabase;
@@ -1015,9 +1382,47 @@ class LogSequenceCompanion extends UpdateCompanion<LogSequenceRow> {
 abstract class _$LocalDatabase extends GeneratedDatabase {
   _$LocalDatabase(QueryExecutor e) : super(e);
   $LocalDatabaseManager get managers => $LocalDatabaseManager(this);
+  late final PendingEntries pendingEntries = PendingEntries(this);
   late final Memberships memberships = Memberships(this);
   late final Enrolments enrolments = Enrolments(this);
   late final LogSequence logSequence = LogSequence(this);
+  Selectable<PendingRow> allPending() {
+    return customSelect(
+      'SELECT * FROM pending_entries ORDER BY "rowid"',
+      variables: [],
+      readsFrom: {this.pendingEntries},
+    ).asyncMap(this.pendingEntries.mapFromRow);
+  }
+
+  Future<int> putPending({
+    required String logKey,
+    required String groupId,
+    required int activity,
+    required int amount,
+    required String day,
+  }) {
+    return customInsert(
+      'INSERT INTO pending_entries (log_key, group_id, activity, amount, day) VALUES (?1, ?2, ?3, ?4, ?5)',
+      variables: [
+        Variable<String>(logKey),
+        Variable<String>(groupId),
+        Variable<int>(activity),
+        Variable<int>(amount),
+        Variable<String>(day),
+      ],
+      updates: {this.pendingEntries},
+    );
+  }
+
+  Future<int> dropPending({required String groupId, required String logKey}) {
+    return customUpdate(
+      'DELETE FROM pending_entries WHERE group_id = ?1 AND log_key = ?2',
+      variables: [Variable<String>(groupId), Variable<String>(logKey)],
+      updates: {this.pendingEntries},
+      updateKind: UpdateKind.delete,
+    );
+  }
+
   Selectable<CircleRow> allCircles() {
     return customSelect(
       'SELECT * FROM memberships ORDER BY "rowid"',
@@ -1119,12 +1524,219 @@ abstract class _$LocalDatabase extends GeneratedDatabase {
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
   @override
   List<DatabaseSchemaEntity> get allSchemaEntities => [
+    pendingEntries,
     memberships,
     enrolments,
     logSequence,
   ];
 }
 
+typedef $PendingEntriesCreateCompanionBuilder =
+    PendingEntriesCompanion Function({
+      required String logKey,
+      required String groupId,
+      required int activity,
+      required int amount,
+      required String day,
+      Value<int> rowid,
+    });
+typedef $PendingEntriesUpdateCompanionBuilder =
+    PendingEntriesCompanion Function({
+      Value<String> logKey,
+      Value<String> groupId,
+      Value<int> activity,
+      Value<int> amount,
+      Value<String> day,
+      Value<int> rowid,
+    });
+
+class $PendingEntriesFilterComposer
+    extends Composer<_$LocalDatabase, PendingEntries> {
+  $PendingEntriesFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get logKey => $composableBuilder(
+    column: $table.logKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get groupId => $composableBuilder(
+    column: $table.groupId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get activity => $composableBuilder(
+    column: $table.activity,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get amount => $composableBuilder(
+    column: $table.amount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get day => $composableBuilder(
+    column: $table.day,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $PendingEntriesOrderingComposer
+    extends Composer<_$LocalDatabase, PendingEntries> {
+  $PendingEntriesOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get logKey => $composableBuilder(
+    column: $table.logKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get groupId => $composableBuilder(
+    column: $table.groupId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get activity => $composableBuilder(
+    column: $table.activity,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get amount => $composableBuilder(
+    column: $table.amount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get day => $composableBuilder(
+    column: $table.day,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $PendingEntriesAnnotationComposer
+    extends Composer<_$LocalDatabase, PendingEntries> {
+  $PendingEntriesAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get logKey =>
+      $composableBuilder(column: $table.logKey, builder: (column) => column);
+
+  GeneratedColumn<String> get groupId =>
+      $composableBuilder(column: $table.groupId, builder: (column) => column);
+
+  GeneratedColumn<int> get activity =>
+      $composableBuilder(column: $table.activity, builder: (column) => column);
+
+  GeneratedColumn<int> get amount =>
+      $composableBuilder(column: $table.amount, builder: (column) => column);
+
+  GeneratedColumn<String> get day =>
+      $composableBuilder(column: $table.day, builder: (column) => column);
+}
+
+class $PendingEntriesTableManager
+    extends
+        RootTableManager<
+          _$LocalDatabase,
+          PendingEntries,
+          PendingRow,
+          $PendingEntriesFilterComposer,
+          $PendingEntriesOrderingComposer,
+          $PendingEntriesAnnotationComposer,
+          $PendingEntriesCreateCompanionBuilder,
+          $PendingEntriesUpdateCompanionBuilder,
+          (
+            PendingRow,
+            BaseReferences<_$LocalDatabase, PendingEntries, PendingRow>,
+          ),
+          PendingRow,
+          PrefetchHooks Function()
+        > {
+  $PendingEntriesTableManager(_$LocalDatabase db, PendingEntries table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $PendingEntriesFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $PendingEntriesOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $PendingEntriesAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> logKey = const Value.absent(),
+                Value<String> groupId = const Value.absent(),
+                Value<int> activity = const Value.absent(),
+                Value<int> amount = const Value.absent(),
+                Value<String> day = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PendingEntriesCompanion(
+                logKey: logKey,
+                groupId: groupId,
+                activity: activity,
+                amount: amount,
+                day: day,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String logKey,
+                required String groupId,
+                required int activity,
+                required int amount,
+                required String day,
+                Value<int> rowid = const Value.absent(),
+              }) => PendingEntriesCompanion.insert(
+                logKey: logKey,
+                groupId: groupId,
+                activity: activity,
+                amount: amount,
+                day: day,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<PendingEntries, PendingRow>(table),
+                  BaseReferences<_$LocalDatabase, PendingEntries, PendingRow>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $PendingEntriesProcessedTableManager =
+    ProcessedTableManager<
+      _$LocalDatabase,
+      PendingEntries,
+      PendingRow,
+      $PendingEntriesFilterComposer,
+      $PendingEntriesOrderingComposer,
+      $PendingEntriesAnnotationComposer,
+      $PendingEntriesCreateCompanionBuilder,
+      $PendingEntriesUpdateCompanionBuilder,
+      (PendingRow, BaseReferences<_$LocalDatabase, PendingEntries, PendingRow>),
+      PendingRow,
+      PrefetchHooks Function()
+    >;
 typedef $MembershipsCreateCompanionBuilder = MembershipsCompanion Function({
   required String groupId,
   required String memberId,
@@ -1707,6 +2319,8 @@ typedef $LogSequenceProcessedTableManager =
 class $LocalDatabaseManager {
   final _$LocalDatabase _db;
   $LocalDatabaseManager(this._db);
+  $PendingEntriesTableManager get pendingEntries =>
+      $PendingEntriesTableManager(_db, _db.pendingEntries);
   $MembershipsTableManager get memberships =>
       $MembershipsTableManager(_db, _db.memberships);
   $EnrolmentsTableManager get enrolments =>

@@ -29,6 +29,13 @@ final class Calls {
       "authorization": "Bearer $token",
     },
   );
+
+  CallOptions streaming(String token) => CallOptions(
+    metadata: {
+      "x-repcircle-protocol": protocol,
+      "authorization": "Bearer $token",
+    },
+  );
 }
 
 final class GrpcCircleApi implements CircleApi {

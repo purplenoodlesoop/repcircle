@@ -5,6 +5,7 @@ import "package:fast_immutable_collections/fast_immutable_collections.dart";
 import "package:flutter/material.dart";
 import "package:flutter_caffeine/flutter_caffeine.dart";
 import "package:repcircle/app/router.dart";
+import "package:repcircle/board/widget/board_view.dart";
 import "package:repcircle/circle/model/circle.dart";
 import "package:repcircle/circle/store/circles.dart";
 import "package:repcircle/circle/widget/invite_card.dart";
@@ -23,6 +24,7 @@ class CircleView extends StatelessWidget {
     children: [
       _Switcher(circle: circle, all: all),
       Text("You are ${circle.nickname}."),
+      BoardView(circle: circle),
       InviteCard(circle: circle),
       OutlinedButton(
         onPressed: () => context.router.push(const CreateRoute()),
