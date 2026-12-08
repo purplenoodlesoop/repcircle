@@ -59,7 +59,8 @@ The flake is core-flake's `evalFlake`, and every operation is a task (`nix run .
 - Haskell, `GHC2021`, the `haskell` skill throughout. The core is pure and has no platform-bound dependency. The server reaches the world only through `Has*` capabilities (`Db`, `Clock`, `Random`, `Journal`, `Broadcast`).
 - Storage is SQLite through beam, schema derived from records, in one file. The tables are groups, members (token hash, nickname, creator flag), invites (hash) and entries (member, day, activity, amount, key, unique (member, key)). One process only.
 - gRPC, gRPC-Web and Connect are served natively by peculiar-rpc on one listener. The same listener serves the built web app at `/` and `GET /healthz`.
-- Environment: `LISTEN_ADDR` (default `127.0.0.1:8080`), `PUBLIC_ORIGIN`, `DATABASE` (path of the SQLite file), `WEB_DIR`.
+- Environment: `LISTEN_ADDR` (default `127.0.0.1:8080`), `PUBLIC_ORIGIN` (optional: the one other origin whose pages may call the API and read its `Grpc-Status`, `Grpc-Message` and `Grpc-Status-Details-Bin`), `DATABASE` (path of the SQLite file, required), `WEB_DIR` (required). The web app is served with `Cache-Control: no-cache`.
+- A call without `x-repcircle-protocol` is refused like an older one. A closed stream frees its place in the 4-per-member limit: when a member is at the limit, the server probes their open streams and admits the new one if a closed one is found within about 2 s.
 - Logs never contain a token, invite or request body.
 
 ## Client

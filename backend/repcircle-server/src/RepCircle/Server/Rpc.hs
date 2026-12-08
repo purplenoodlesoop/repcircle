@@ -11,9 +11,11 @@ module RepCircle.Server.Rpc
   , protocolVersion
   ) where
 
-import Control.Exception (SomeException (..), throwIO)
+import Control.Exception (SomeAsyncException, SomeException (..), fromException, throwIO)
+import Control.Monad (unless)
 import Data.ByteString qualified as BS
 import Data.ByteString.Char8 qualified as BS8
+import Data.Maybe (isJust)
 import Data.ProtoLens (defMessage)
 import Data.ProtoLens.Labels ()
 import Data.Text qualified as T
@@ -58,7 +60,7 @@ endpoints hub env =
             opening <- current
             admitted <-
               withStream hub (digest held) do
-                follow hub (opening ^. #groupId) (current >>= \standings -> send (defMessage & #snapshot .~ standings) >> context.flush)
+                follow hub (opening ^. #groupId) (digest held) (current >>= \standings -> send (defMessage & #snapshot .~ standings) >> context.flush)
             maybe (Rpc.throwRpc Rpc.ResourceExhausted "too many open boards for this member") pure admitted
         , log = \context request -> answer =<< logEntry env (bearer context) request
         }
@@ -69,7 +71,8 @@ calls journal origin =
   Rpc.defaultCalls
     { Rpc.interceptor = currentClients
     , Rpc.revealErrors = False
-    , Rpc.report = \(SomeException failure) -> journal.write ("a call failed: " <> T.pack (show (typeOf failure)))
+    , Rpc.report = \caught@(SomeException failure) ->
+        unless (isJust (fromException @SomeAsyncException caught)) (journal.write ("a call failed: " <> T.pack (show (typeOf failure))))
     , Rpc.cors = (\allowed -> Rpc.permissive{Rpc.origins = Rpc.OnlyOrigins [allowed]}) <$> origin
     , Rpc.receiveLimit = Just 65536
     }

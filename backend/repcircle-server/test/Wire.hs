@@ -170,7 +170,7 @@ prop_heartbeat = withTests 1 $ property do
 
 prop_streamLimit :: Property
 prop_streamLimit = withTests 1 $ property do
-  (opened, fifth) <- evalIO $ served \wire -> do
+  (opened, fifth, reopened) <- evalIO $ served \wire -> do
     _ <- circle wire
     let held = tokenFor 'b'
         nest :: Int -> IO a -> IO ([Either T.Text ()], a)
@@ -180,9 +180,11 @@ prop_streamLimit = withTests 1 $ property do
           (rest, result) <- nest (n - 1) inner
           pure (void arrived : rest, result)
     (opened, fifth) <- nest 4 (watching wire held (within 5000000))
-    pure (opened, void fifth)
+    reopened <- watching wire held (within 5000000)
+    pure (opened, void fifth, void reopened)
   opened === replicate 4 (Right ())
   fifth === Left (T.pack (show Rpc.ResourceExhausted))
+  reopened === Right ()
 
 prop_oldProtocol :: Property
 prop_oldProtocol = withTests 1 $ property do
