@@ -104,8 +104,6 @@ sealed class Enrolment with _$Enrolment {
 
 @freezed
 sealed class EnrolRequest with _$EnrolRequest {
-  const factory EnrolRequest.resume() = ResumeEnrol;
-
   const factory EnrolRequest.create({
     required String name,
     required String nickname,
@@ -119,8 +117,7 @@ sealed class EnrolRequest with _$EnrolRequest {
 
   const EnrolRequest._();
 
-  Enrolment? withToken(String token) => switch (this) {
-    ResumeEnrol() => null,
+  Enrolment withToken(String token) => switch (this) {
     CreateEnrol(:final name, :final nickname, :final timezone) =>
       Enrolment.create(
         token: token,

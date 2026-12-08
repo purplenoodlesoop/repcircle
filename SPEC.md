@@ -32,7 +32,7 @@ A mobile-first Flutter Web PWA for private friend groups ("circles"): no account
 - Calls after enrolment carry `authorization: Bearer <token>` in metadata.
 - Every call carries `x-repcircle-protocol: <n>`. The server refuses a lower `n` than its own with `FAILED_PRECONDITION`, and the app renders that as "A new version is available - reload".
 - Unary calls have a 10 s deadline. `Watch` has none. The server sends a snapshot on connect, on every change, and at least every 15 s. The client treats 45 s of silence as a dead stream and reconnects with backoff (1, 2, 4, 8, then every 15 s).
-- Failures are gRPC statuses: `INVALID_ARGUMENT` (bad input), `UNAUTHENTICATED` (unknown token), `NOT_FOUND` (unknown or rotated invite), `PERMISSION_DENIED` (rotate by a non-creator), `FAILED_PRECONDITION` (day not current, or protocol too old), `RESOURCE_EXHAUSTED` (limits). Transport failures (`UNAVAILABLE`, `UNKNOWN`) are retried with backoff; all other failures are shown to the member.
+- Failures are gRPC statuses: `INVALID_ARGUMENT` (bad input), `UNAUTHENTICATED` (unknown token), `NOT_FOUND` (unknown or rotated invite), `PERMISSION_DENIED` (rotate by a non-creator), `FAILED_PRECONDITION` (day not current, or protocol too old), `RESOURCE_EXHAUSTED` (limits). Transport failures (`UNAVAILABLE`, `UNKNOWN`, and `DEADLINE_EXCEEDED` on a unary call, whose answer may have been lost) are retried with backoff; all other failures are shown to the member.
 
 ### Idempotency
 

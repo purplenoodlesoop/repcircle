@@ -358,30 +358,66 @@ as String,
 /// @nodoc
 mixin _$EnrolRequest {
 
-
+ String get nickname;
+/// Create a copy of EnrolRequest
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$EnrolRequestCopyWith<EnrolRequest> get copyWith => _$EnrolRequestCopyWithImpl<EnrolRequest>(this as EnrolRequest, _$identity);
 
 
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is EnrolRequest);
+  final _this = this as EnrolRequest;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is EnrolRequest&&(identical(other.nickname, _this.nickname) || other.nickname == _this.nickname));
 }
 
 
 @override
-int get hashCode => runtimeType.hashCode;
+int get hashCode {
+  final _this = this as EnrolRequest;
+  return Object.hash(runtimeType,_this.nickname);
+}
 
 @override
 String toString() {
-    return 'EnrolRequest()';
+  final _this = this as EnrolRequest;
+  return 'EnrolRequest(nickname: ${_this.nickname})';
 }
 
 
 }
 
 /// @nodoc
-class $EnrolRequestCopyWith<$Res>  {
-$EnrolRequestCopyWith(EnrolRequest _, $Res Function(EnrolRequest) __);
+abstract mixin class $EnrolRequestCopyWith<$Res>  {
+  factory $EnrolRequestCopyWith(EnrolRequest value, $Res Function(EnrolRequest) _then) = _$EnrolRequestCopyWithImpl;
+@useResult
+$Res call({
+ String nickname
+});
+
+
+
+
+}
+/// @nodoc
+class _$EnrolRequestCopyWithImpl<$Res>
+    implements $EnrolRequestCopyWith<$Res> {
+  _$EnrolRequestCopyWithImpl(this._self, this._then);
+
+  final EnrolRequest _self;
+  final $Res Function(EnrolRequest) _then;
+
+/// Create a copy of EnrolRequest
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? nickname = null,}) {
+  return _then(_self.copyWith(
+nickname: null == nickname ? _self.nickname : nickname // ignore: cast_nullable_to_non_nullable
+as String,
+  ));
+}
+
 }
 
 
@@ -399,11 +435,10 @@ extension EnrolRequestPatterns on EnrolRequest {
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( ResumeEnrol value)?  resume,TResult Function( CreateEnrol value)?  create,TResult Function( JoinEnrol value)?  join,required TResult orElse(),}){
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( CreateEnrol value)?  create,TResult Function( JoinEnrol value)?  join,required TResult orElse(),}){
 final _that = this;
 switch (_that) {
-case ResumeEnrol() when resume != null:
-return resume(_that);case CreateEnrol() when create != null:
+case CreateEnrol() when create != null:
 return create(_that);case JoinEnrol() when join != null:
 return join(_that);case _:
   return orElse();
@@ -423,11 +458,10 @@ return join(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( ResumeEnrol value)  resume,required TResult Function( CreateEnrol value)  create,required TResult Function( JoinEnrol value)  join,}){
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( CreateEnrol value)  create,required TResult Function( JoinEnrol value)  join,}){
 final _that = this;
 switch (_that) {
-case ResumeEnrol():
-return resume(_that);case CreateEnrol():
+case CreateEnrol():
 return create(_that);case JoinEnrol():
 return join(_that);}
 }
@@ -443,11 +477,10 @@ return join(_that);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( ResumeEnrol value)?  resume,TResult? Function( CreateEnrol value)?  create,TResult? Function( JoinEnrol value)?  join,}){
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( CreateEnrol value)?  create,TResult? Function( JoinEnrol value)?  join,}){
 final _that = this;
 switch (_that) {
-case ResumeEnrol() when resume != null:
-return resume(_that);case CreateEnrol() when create != null:
+case CreateEnrol() when create != null:
 return create(_that);case JoinEnrol() when join != null:
 return join(_that);case _:
   return null;
@@ -466,10 +499,9 @@ return join(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  resume,TResult Function( String name,  String nickname,  String timezone)?  create,TResult Function( String invite,  String nickname)?  join,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( String name,  String nickname,  String timezone)?  create,TResult Function( String invite,  String nickname)?  join,required TResult orElse(),}) {final _that = this;
 switch (_that) {
-case ResumeEnrol() when resume != null:
-return resume();case CreateEnrol() when create != null:
+case CreateEnrol() when create != null:
 return create(_that.name,_that.nickname,_that.timezone);case JoinEnrol() when join != null:
 return join(_that.invite,_that.nickname);case _:
   return orElse();
@@ -489,10 +521,9 @@ return join(_that.invite,_that.nickname);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  resume,required TResult Function( String name,  String nickname,  String timezone)  create,required TResult Function( String invite,  String nickname)  join,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( String name,  String nickname,  String timezone)  create,required TResult Function( String invite,  String nickname)  join,}) {final _that = this;
 switch (_that) {
-case ResumeEnrol():
-return resume();case CreateEnrol():
+case CreateEnrol():
 return create(_that.name,_that.nickname,_that.timezone);case JoinEnrol():
 return join(_that.invite,_that.nickname);}
 }
@@ -508,10 +539,9 @@ return join(_that.invite,_that.nickname);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  resume,TResult? Function( String name,  String nickname,  String timezone)?  create,TResult? Function( String invite,  String nickname)?  join,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( String name,  String nickname,  String timezone)?  create,TResult? Function( String invite,  String nickname)?  join,}) {final _that = this;
 switch (_that) {
-case ResumeEnrol() when resume != null:
-return resume();case CreateEnrol() when create != null:
+case CreateEnrol() when create != null:
 return create(_that.name,_that.nickname,_that.timezone);case JoinEnrol() when join != null:
 return join(_that.invite,_that.nickname);case _:
   return null;
@@ -524,49 +554,17 @@ return join(_that.invite,_that.nickname);case _:
 /// @nodoc
 
 
-class ResumeEnrol extends EnrolRequest {
-  const ResumeEnrol(): super._();
-  
-
-
-
-
-
-
-@override
-bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is ResumeEnrol);
-}
-
-
-@override
-int get hashCode => runtimeType.hashCode;
-
-@override
-String toString() {
-    return 'EnrolRequest.resume()';
-}
-
-
-}
-
-
-
-
-/// @nodoc
-
-
 class CreateEnrol extends EnrolRequest {
   const CreateEnrol({required this.name, required this.nickname, required this.timezone}): super._();
   
 
  final  String name;
- final  String nickname;
+@override final  String nickname;
  final  String timezone;
 
 /// Create a copy of EnrolRequest
 /// with the given fields replaced by the non-null parameter values.
-@JsonKey(includeFromJson: false, includeToJson: false)
+@override @JsonKey(includeFromJson: false, includeToJson: false)
 @pragma('vm:prefer-inline')
 $CreateEnrolCopyWith<CreateEnrol> get copyWith => _$CreateEnrolCopyWithImpl<CreateEnrol>(this, _$identity);
 
@@ -594,7 +592,7 @@ String toString() {
 /// @nodoc
 abstract mixin class $CreateEnrolCopyWith<$Res> implements $EnrolRequestCopyWith<$Res> {
   factory $CreateEnrolCopyWith(CreateEnrol value, $Res Function(CreateEnrol) _then) = _$CreateEnrolCopyWithImpl;
-@useResult
+@override @useResult
 $Res call({
  String name, String nickname, String timezone
 });
@@ -613,7 +611,7 @@ class _$CreateEnrolCopyWithImpl<$Res>
 
 /// Create a copy of EnrolRequest
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') $Res call({Object? name = null,Object? nickname = null,Object? timezone = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? name = null,Object? nickname = null,Object? timezone = null,}) {
   return _then(CreateEnrol(
 name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,nickname: null == nickname ? _self.nickname : nickname // ignore: cast_nullable_to_non_nullable
@@ -633,11 +631,11 @@ class JoinEnrol extends EnrolRequest {
   
 
  final  String invite;
- final  String nickname;
+@override final  String nickname;
 
 /// Create a copy of EnrolRequest
 /// with the given fields replaced by the non-null parameter values.
-@JsonKey(includeFromJson: false, includeToJson: false)
+@override @JsonKey(includeFromJson: false, includeToJson: false)
 @pragma('vm:prefer-inline')
 $JoinEnrolCopyWith<JoinEnrol> get copyWith => _$JoinEnrolCopyWithImpl<JoinEnrol>(this, _$identity);
 
@@ -665,7 +663,7 @@ String toString() {
 /// @nodoc
 abstract mixin class $JoinEnrolCopyWith<$Res> implements $EnrolRequestCopyWith<$Res> {
   factory $JoinEnrolCopyWith(JoinEnrol value, $Res Function(JoinEnrol) _then) = _$JoinEnrolCopyWithImpl;
-@useResult
+@override @useResult
 $Res call({
  String invite, String nickname
 });
@@ -684,7 +682,7 @@ class _$JoinEnrolCopyWithImpl<$Res>
 
 /// Create a copy of EnrolRequest
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') $Res call({Object? invite = null,Object? nickname = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? invite = null,Object? nickname = null,}) {
   return _then(JoinEnrol(
 invite: null == invite ? _self.invite : invite // ignore: cast_nullable_to_non_nullable
 as String,nickname: null == nickname ? _self.nickname : nickname // ignore: cast_nullable_to_non_nullable

@@ -2,7 +2,6 @@ import "dart:js_interop";
 import "dart:js_interop_unsafe";
 
 import "package:repcircle/app/browser.dart";
-import "package:web/web.dart" as web;
 
 final class PageBrowser implements Browser {
   const PageBrowser();
@@ -14,7 +13,7 @@ final class PageBrowser implements Browser {
   String get timezone => _global("repcircleTimezone") ?? "UTC";
 
   @override
-  void reload() => web.window.location.reload();
+  void reload() => globalContext.callMethod<JSAny?>("repcircleReload".toJS);
 
   String? _global(String name) =>
       globalContext.getProperty<JSString?>(name.toJS)?.toDart;

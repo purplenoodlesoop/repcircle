@@ -1059,9 +1059,9 @@ abstract class _$LocalDatabase extends GeneratedDatabase {
     );
   }
 
-  Selectable<EnrolmentRow> pendingEnrolment() {
+  Selectable<EnrolmentRow> pendingEnrolments() {
     return customSelect(
-      'SELECT * FROM enrolments ORDER BY "rowid" LIMIT 1',
+      'SELECT * FROM enrolments ORDER BY "rowid"',
       variables: [],
       readsFrom: {this.enrolments},
     ).asyncMap(this.enrolments.mapFromRow);

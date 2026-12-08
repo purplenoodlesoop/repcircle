@@ -6,10 +6,12 @@ import "package:fast_immutable_collections/fast_immutable_collections.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:grpc/grpc.dart";
 import "package:repcircle/app/backoff.dart";
+import "package:repcircle/app/browser.dart";
 import "package:repcircle/app/rpc.dart";
 import "package:repcircle/enrol/model/enrol_status.dart";
 import "package:repcircle/enrol/model/enrolment.dart";
 import "package:repcircle/enrol/store/enrol.dart";
+import "package:repcircle/enrol/store/invitation.dart";
 import "package:repcircle/gen/repcircle/v1/group.pb.dart";
 import "package:repcircle/storage/database.dart";
 
@@ -20,14 +22,16 @@ final class LossyApi implements CircleApi {
 
   final tokens = <String>[];
 
+  final invites = <String>[];
+
   Membership _answer(String token) {
     tokens.add(token);
     if (tokens.length <= lost) {
       throw const GrpcError.unavailable("response lost");
     }
     return Membership(
-      groupId: "group-${tokens.first}",
-      memberId: "member-${tokens.first}",
+      groupId: "group-$token",
+      memberId: "member-$token",
       invite: Invite(code: "invite"),
     );
   }
@@ -37,17 +41,33 @@ final class LossyApi implements CircleApi {
       _answer(request.token);
 
   @override
-  Future<Membership> join(JoinGroupRequest request) async =>
-      _answer(request.token);
+  Future<Membership> join(JoinGroupRequest request) async {
+    invites.add(request.invite);
+    return _answer(request.token);
+  }
 
   @override
   Future<Invite> rotate(String token) async => Invite(code: "rotated");
 }
 
+final class FixedBrowser implements Browser {
+  const FixedBrowser(this.fragment);
+
+  @override
+  final String fragment;
+
+  @override
+  String get timezone => "UTC";
+
+  @override
+  void reload() {}
+}
+
 final class Harness {
-  Harness({required LocalDatabase db, required this.api})
+  Harness({required LocalDatabase db, required this.api, String fragment = ""})
     : scope = Scope(
         overrides: {
+          browser.overrideWith(Store.accum((_) => FixedBrowser(fragment))),
           database.overrideWith(Store.accum((_) => db)),
           circleApi.overrideWith(Store.derive((_) => api)),
           backoff.overrideWith(
@@ -89,7 +109,7 @@ void main() {
     final kept = await db.allCircles().get();
     expect(kept.single.token, tokens.first);
     expect(kept.single.creator, isTrue);
-    expect(await db.pendingEnrolment().get(), isEmpty);
+    expect(await db.pendingEnrolments().get(), isEmpty);
     harness.scope.dispose();
   });
 
@@ -107,7 +127,37 @@ void main() {
     final kept = await db.allCircles().get();
     expect(kept.single.token, "kept-token");
     expect(kept.single.creator, isFalse);
-    expect(await db.pendingEnrolment().get(), isEmpty);
+    expect(await db.pendingEnrolments().get(), isEmpty);
+    harness.scope.dispose();
+  });
+
+  test("a new join is sent even with an older enrolment kept", () async {
+    await const Enrolment.create(
+      token: "old-token",
+      name: "Gym",
+      nickname: "Ann",
+      timezone: "UTC",
+    ).keepIn(db);
+    final harness = Harness(
+      db: db,
+      api: LossyApi(lost: 0),
+      fragment: "#join=other",
+    );
+    expect(harness.scope.read(invitation)?.code, "other");
+    final resumed = harness.settled();
+    harness.scope.read(enrolStatus);
+    expect(await resumed, isA<Enrolled>());
+    expect(harness.scope.read(invitation)?.code, "other");
+    await harness.scope.fire(
+      enrolRequested,
+      const EnrolRequest.join(invite: "other", nickname: "Bo"),
+    );
+    expect(harness.api.invites, ["other"]);
+    expect(harness.api.tokens, hasLength(2));
+    expect(harness.api.tokens.last, isNot("old-token"));
+    expect(harness.scope.read(invitation), isNull);
+    expect(await db.allCircles().get(), hasLength(2));
+    expect(await db.pendingEnrolments().get(), isEmpty);
     harness.scope.dispose();
   });
 }

@@ -29,7 +29,7 @@ putCircle: INSERT OR REPLACE INTO memberships
 
 setInvite: UPDATE memberships SET invite = :invite WHERE group_id = :group_id;
 
-pendingEnrolment: SELECT * FROM enrolments ORDER BY rowid LIMIT 1;
+pendingEnrolments: SELECT * FROM enrolments ORDER BY rowid;
 
 putEnrolment: INSERT OR REPLACE INTO enrolments
   (token, invite, name, nickname, timezone)

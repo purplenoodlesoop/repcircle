@@ -15,24 +15,16 @@ final enrolRequested = Event<EnrolRequest>(debugLabel: "enrolRequested");
 
 final enrolResumed = Event<void>(debugLabel: "enrolResumed");
 
+final invitationAccepted = Event<String>(debugLabel: "invitationAccepted");
+
 final random = Store<Random>.accum(
   (_) => Random.secure(),
   debugLabel: "random",
 );
 
 final enrolStatus = Store<EnrolStatus>.accum((ctx) {
-  Stream<EnrolStatus> enrol(EnrolRequest request) async* {
+  Stream<EnrolStatus> send(Enrolment enrolment) async* {
     final db = database(ctx);
-    final kept = await db.pendingEnrolment().getSingleOrNull();
-    final enrolment = kept == null
-        ? request.withToken(Enrolment.mint(random(ctx)))
-        : Enrolment.fromRow(kept);
-    if (enrolment == null) {
-      return;
-    }
-    if (kept == null) {
-      await enrolment.keepIn(db);
-    }
     yield const EnrolStatus.sending();
     for (final delay in backoff(ctx).delays) {
       try {
@@ -51,6 +43,9 @@ final enrolStatus = Store<EnrolStatus>.accum((ctx) {
           await db.dropEnrolment(token: circle.token);
         });
         await enrolled(ctx, circle);
+        if (enrolment case JoinEnrolment(:final invite)) {
+          await invitationAccepted(ctx, invite);
+        }
         yield EnrolStatus.enrolled(circle.groupId);
         return;
       } on Object catch (error) {
@@ -73,12 +68,17 @@ final enrolStatus = Store<EnrolStatus>.accum((ctx) {
   }
 
   ctx
-    ..on(enrolRequested, enrol, concurrency: Concurrency.drop)
-    ..on(
-      enrolResumed,
-      (_) => enrol(const EnrolRequest.resume()),
-      concurrency: Concurrency.drop,
-    );
+    ..on(enrolRequested, (request) async* {
+      final enrolment = request.withToken(Enrolment.mint(random(ctx)));
+      await enrolment.keepIn(database(ctx));
+      yield* send(enrolment);
+    }, concurrency: Concurrency.drop)
+    ..on(enrolResumed, (_) async* {
+      final kept = await database(ctx).pendingEnrolments().get();
+      for (final row in kept) {
+        yield* send(Enrolment.fromRow(row));
+      }
+    }, concurrency: Concurrency.drop);
   unawaited(enrolResumed(ctx));
   return const EnrolStatus.idle();
 }, debugLabel: "enrolStatus");
