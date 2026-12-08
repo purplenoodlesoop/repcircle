@@ -16,7 +16,7 @@ let
     hlint-config
     ;
 
-  haskellSources = "backend/repcircle-core/src backend/repcircle-core/test";
+  haskellSources = "backend/repcircle-core/src backend/repcircle-core/test backend/repcircle-server/src backend/repcircle-server/test";
 
   # hlint parses with its own defaults, so it is told the language the code is
   # written in: the `common lang` stanza of the .cabal files, written a second

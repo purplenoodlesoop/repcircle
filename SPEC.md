@@ -7,7 +7,7 @@ A mobile-first Flutter Web PWA for private friend groups ("circles"): no account
 - **Create.** A person names a circle (1-40 characters), picks a nickname (1-24 characters) and the circle's IANA timezone (defaulting to the browser's). They become its first member and its creator.
 - **Invite.** A member sees the circle's invite as a QR code and as a copyable link, `<origin>/#join=<invite>`. The invite is a random capability, separate from any membership. Only the creator can rotate it. Rotation invalidates the old invite and removes no member.
 - **Join.** Opening an invite link (a phone camera reads the QR) asks for a nickname and joins. The app removes the fragment from the address bar before it does anything else, and never sends it in an HTTP request line.
-- **Membership.** Each membership is a 256-bit random bearer token. The client creates it with a CSPRNG and keeps it in browser storage, never in a URL. The server stores only its SHA-256 hash. Anyone holding the browser profile holds the membership. Clearing site data loses it, and joining again makes a new member. A browser can hold several circles and switch between them.
+- **Membership.** Each membership is a 256-bit random bearer token. The client creates it with a CSPRNG and keeps it in browser storage, never in a URL. The server stores only its SHA-256 hash, and refuses a token shorter than 32 or longer than 128 characters with `INVALID_ARGUMENT`. Anyone holding the browser profile holds the membership. Clearing site data loses it, and joining again makes a new member. A browser can hold several circles and switch between them.
 - **Log.** A member adds a positive whole count (1-1,000,000) of one activity for the circle's current day. At most 2,000 entries per member per day, and a total of at most 1,000,000 per activity per member per day.
 - **Leaderboard.** One board per activity for the circle's current day, which runs midnight to midnight in the circle's timezone. Every member is listed with that day's total. Order is total descending, then nickname, then member id. Rank is competition ranking: equal totals share a rank, and the next rank skips (1, 1, 3). A new day starts from zero; earlier days are not shown.
 - **Live.** Every open board receives the new standings within a second of any member's entry. A board whose stream drops reconnects by itself and says so while it is reconnecting.
@@ -36,7 +36,7 @@ A mobile-first Flutter Web PWA for private friend groups ("circles"): no account
 
 ### Idempotency
 
-- Create and join are keyed by the client-made token. Repeating a create or join with a token already stored returns that same membership, if the request matches the stored one, and `ALREADY_EXISTS` if it does not. A lost response is therefore retried safely, with the same token.
+- Create and join are keyed by the client-made token. Repeating a create or join with a token already stored returns that same membership, if the request matches the stored one, and `ALREADY_EXISTS` if it does not. A lost response is therefore retried safely, with the same token. Because the server keeps only invite hashes, a replayed create rotates the invite and returns the new one, and a replayed join returns the invite it was sent if that is still current, else an empty one.
 - `Log` carries `key = "<day>/<activity>/<seq>"`, where `seq` is the member's local count of log actions on this browser. The server stores the key with the entry, unique per member. A second `Log` with the same key returns the current snapshot and adds nothing.
 
 ## Layout

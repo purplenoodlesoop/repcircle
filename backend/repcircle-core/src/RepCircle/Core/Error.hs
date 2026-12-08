@@ -14,6 +14,8 @@ data InputError
   | AmountOutOfRange
   | MalformedDay
   | MalformedKey
+  | MalformedToken
+  | UnknownActivity
   deriving stock (Eq, Show, Enum, Bounded)
 
 data LimitError

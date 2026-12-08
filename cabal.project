@@ -1,1 +1,1 @@
-packages: backend/repcircle-core
+packages: backend/repcircle-core backend/repcircle-server
