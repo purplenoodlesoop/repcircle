@@ -9,10 +9,6 @@ import Network.Wai (Application, pathInfo, requestMethod, responseFile, response
 import System.Directory (doesFileExist)
 import System.FilePath (joinPath, takeFileName, (</>))
 
-{- | The built web app under the given directory, and @GET /healthz@. Every
-file is revalidated on each load, so a new release replaces the app shell
-at once.
--}
 site :: FilePath -> Application
 site root request respond
   | requestMethod request `notElem` [methodGet, methodHead] = respond (plain status405 "method not allowed")
@@ -33,9 +29,6 @@ site root request respond
  where
   plain status = responseLBS status [(hContentType, "text/plain; charset=utf-8"), (hCacheControl, "no-cache")]
 
-{- | The path's segments when it names a file inside the root: no dot files,
-no climbing out, and the index for the root itself.
--}
 inside :: [T.Text] -> Maybe [T.Text]
 inside = \case
   [] -> Just ["index.html"]

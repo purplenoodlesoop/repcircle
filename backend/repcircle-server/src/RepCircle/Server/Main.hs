@@ -19,9 +19,6 @@ import RepCircle.Server.Watch (hubBroadcast, newHub)
 import System.Exit (die)
 import Text.Read (readMaybe)
 
-{- | The process environment, as read: @LISTEN_ADDR@, @PUBLIC_ORIGIN@,
-@DATABASE@ and @WEB_DIR@.
--}
 data Environment = Environment
   { listenAddr :: Maybe T.Text
   , publicOrigin :: Maybe T.Text
@@ -38,16 +35,12 @@ data Config = Config
   }
   deriving stock (Eq, Show)
 
-{- | What the process around the server decides: where it reports, and when
-it stops.
--}
 data Running = Running
   { journal :: Journal
   , onListening :: Int -> IO ()
   , stopWhen :: IO ()
   }
 
--- | Serves until SIGTERM or SIGINT, logging to stderr.
 runServer :: Environment -> IO ()
 runServer environment =
   either (die . T.unpack) (run running) (configure environment)
@@ -75,9 +68,6 @@ configure environment = do
           Right (T.dropAround (`elem` ['[', ']']) bracketed, port)
     _ -> Left ("LISTEN_ADDR is not host:port: " <> written)
 
-{- | Opens the database and serves every protocol and the web app on one
-listener, until 'stopWhen' returns.
--}
 run :: Running -> Config -> IO ()
 run running config =
   withDb config.database \db -> do

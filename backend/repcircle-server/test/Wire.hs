@@ -44,9 +44,6 @@ main = do
         ]
   unless passed exitFailure
 
-{- | A running server on a free port, its journal, and an HTTP/1.1 manager,
-as a browser reaches it.
--}
 data Wire = Wire
   { port :: Int
   , manager :: Http.Manager
@@ -75,7 +72,6 @@ served use =
       port <- takeMVar bound
       use Wire{port, manager, journal} <* putMVar stop ()
 
--- | gRPC-Web over HTTP/1.1, carrying the protocol and, when given, a token.
 transport :: Wire -> IO Rpc.Transport
 transport wire =
   either (fail . T.unpack) (pure . Rpc.Http1) (Rpc.web wire.manager Rpc.GrpcWeb (T.pack ("http://127.0.0.1:" <> show wire.port)))
@@ -98,7 +94,6 @@ board wire held = Rpc.client (options protocolVersion (Just held)){Rpc.deadline 
 tokenFor :: Char -> T.Text
 tokenFor role = T.replicate 64 (T.singleton role)
 
--- | A circle with its creator and one joined member.
 circle :: Wire -> IO (G.Membership, G.Membership)
 circle wire = do
   anonymous <- groups wire protocolVersion Nothing
@@ -107,7 +102,6 @@ circle wire = do
   joined <- anonymous.joinGroup (defMessage & #invite .~ invite & #nickname .~ "bob" & #token .~ tokenFor 'b')
   pure (created ^. #membership, joined ^. #membership)
 
--- | Runs the action while a Watch is open, its snapshots arriving on the queue.
 watching :: Wire -> T.Text -> (TQueue (Either Rpc.RpcError B.Snapshot) -> IO a) -> IO a
 watching wire held use = do
   queue <- newTQueueIO
@@ -119,13 +113,11 @@ watching wire held use = do
     )
     \_ -> use queue
 
--- | The next snapshot within the time, or why there was none.
 within :: Int -> TQueue (Either Rpc.RpcError B.Snapshot) -> IO (Either T.Text B.Snapshot)
 within micros queue =
   maybe (Left "no snapshot in time") (first (T.pack . show . (.status.code)))
     <$> timeout micros (atomically (readTQueue queue))
 
--- | Waits for a snapshot that satisfies the test, skipping others, within the time.
 until' :: Int -> (B.Snapshot -> Bool) -> TQueue (Either Rpc.RpcError B.Snapshot) -> IO (Maybe ())
 until' micros wanted queue =
   timeout micros go
@@ -155,10 +147,13 @@ prop_liveBoard = withTests 1 $ property do
       remote <- board wire (tokenFor 'a')
       _ <- remote.log (defMessage & #activity .~ B.ACTIVITY_SQUATS & #amount .~ 25 & #day .~ today & #key .~ today <> "/squats/1")
       live <- until' 1000000 ((== 25) . totalOf (creator ^. #memberId)) queue
-      pure (fmap (totalOf (creator ^. #memberId)) opening, live)
+      anonymous <- groups wire protocolVersion Nothing
+      _ <- anonymous.joinGroup (defMessage & #invite .~ creator ^. #invite . #code & #nickname .~ "cy" & #token .~ tokenFor 'c')
+      joined <- until' 1000000 ((== 3) . length . standingsOf) queue
+      pure (fmap (totalOf (creator ^. #memberId)) opening, live, joined)
     journal <- readTVarIO wire.journal
-    pure (seen, journal, [tokenFor 'a', tokenFor 'b', creator ^. #invite . #code, joiner ^. #invite . #code])
-  seen === (Right 0, Just ())
+    pure (seen, journal, [tokenFor 'a', tokenFor 'b', tokenFor 'c', creator ^. #invite . #code, joiner ^. #invite . #code])
+  seen === (Right 0, Just (), Just ())
   annotateShow journal
   assert (not (null journal))
   forM_ secrets \secret -> assert (not (any (secret `T.isInfixOf`) journal))
@@ -203,9 +198,6 @@ prop_oldProtocol = withTests 1 $ property do
   stream === Just Rpc.FailedPrecondition
   currentStill === Nothing
 
-{- | The web app, the health check, and the gRPC statuses a page on the public
-origin may read.
--}
 prop_static :: Property
 prop_static = withTests 1 $ property do
   (root, health, escape, refused) <- evalIO $ served \wire -> do
@@ -234,3 +226,6 @@ prop_static = withTests 1 $ property do
   let exposed = foldMap (fmap (CI.mk . BS8.strip) . BS8.split ',') (lookup "access-control-expose-headers" (Http.responseHeaders refused))
   forM_ ["grpc-status", "grpc-message", "grpc-status-details-bin"] \name -> assert ((name :: CI.CI BS.ByteString) `elem` exposed)
   lookup "access-control-allow-origin" (Http.responseHeaders refused) === Just (encodeUtf8 origin)
+
+standingsOf :: B.Snapshot -> [B.Standing]
+standingsOf shot = [standing | leaderboard <- shot ^. #leaderboards, leaderboard ^. #activity == B.ACTIVITY_SQUATS, standing <- leaderboard ^. #standings]

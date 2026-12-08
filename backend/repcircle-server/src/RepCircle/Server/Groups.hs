@@ -17,7 +17,7 @@ import RepCircle.Core.Invite qualified as Role
 import RepCircle.Core.Limits (admitCircle, admitMember)
 import RepCircle.Core.Validation (name, nameText, nickname, nicknameText, token, tokenText)
 import RepCircle.Server.Db (atomically)
-import RepCircle.Server.Env (HasDb (..), HasJournal (..), HasRandom, Journal (..))
+import RepCircle.Server.Env (Broadcast (..), HasBroadcast (..), HasDb (..), HasJournal (..), HasRandom, Journal (..))
 import RepCircle.Server.Errors (Failure (..))
 import RepCircle.Server.Query (countGroups, countMembers, currentInvite, groupOf, inviteGroup, memberByToken, replaceInvite)
 import RepCircle.Server.Schema (GroupT (..), MemberT (..), PrimaryKey (GroupKey), RepCircleDb (..), repCircleDb)
@@ -77,7 +77,7 @@ createGroup env request =
     held <- token (request ^. #token)
     pure (groupName, nick, groupZone, held)
 
-joinGroup :: (HasDb env, HasRandom env, HasJournal env) => env -> P.JoinGroupRequest -> IO (Either Failure P.JoinGroupResponse)
+joinGroup :: (HasDb env, HasRandom env, HasJournal env, HasBroadcast env) => env -> P.JoinGroupRequest -> IO (Either Failure P.JoinGroupResponse)
 joinGroup env request =
   case validated of
     Left problem -> pure (Left (JoinFailed (JoinInvalid problem)))
@@ -123,6 +123,7 @@ joinGroup env request =
       traverse
         ( \(owner, member, shown) -> do
             (getJournal env).write ("enrolled member " <> member <> " in " <> owner)
+            (getBroadcast env).publish owner
             pure (defMessage & #membership .~ membership owner member shown)
         )
         outcome

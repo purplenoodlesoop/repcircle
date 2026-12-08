@@ -36,9 +36,6 @@ Rpc.deriveService ''Groups
 
 Rpc.deriveService ''Board
 
-{- | The protocol this server speaks; a client sending a lower one is told to
-reload.
--}
 protocolVersion :: Int
 protocolVersion = 1
 
@@ -61,15 +58,12 @@ endpoints hub env =
             opening <- current
             admitted <-
               withStream hub (digest held) do
-                follow hub (opening ^. #groupId) (current >>= \standings -> send (defMessage & #snapshot .~ standings))
+                follow hub (opening ^. #groupId) (current >>= \standings -> send (defMessage & #snapshot .~ standings) >> context.flush)
             maybe (Rpc.throwRpc Rpc.ResourceExhausted "too many open boards for this member") pure admitted
         , log = \context request -> answer =<< logEntry env (bearer context) request
         }
   ]
 
-{- | How calls are taken: only from a current client, reported to the journal
-without their contents, and readable by the public origin's pages.
--}
 calls :: Journal -> Maybe BS.ByteString -> Rpc.Calls
 calls journal origin =
   Rpc.defaultCalls
