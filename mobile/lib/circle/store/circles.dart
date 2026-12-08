@@ -42,9 +42,14 @@ final selection = Store<String?>.accum((ctx) {
   return null;
 }, debugLabel: "selection");
 
+final openedInvite = Store<String?>.accum(
+  (ctx) => InviteLink.parse(browser(ctx).fragment)?.code,
+  debugLabel: "openedInvite",
+);
+
 final currentCircle = Store<Circle?>.derive((s) {
   final known = circles(s);
-  final opened = InviteLink.parse(browser(s).fragment)?.code;
+  final opened = openedInvite(s);
   final held = known.known.where((c) => c.invite == opened).firstOrNull;
   return known.pick(selection(s) ?? held?.groupId);
 }, debugLabel: "currentCircle");
