@@ -2,7 +2,9 @@ import "dart:async";
 
 import "package:caffeine/caffeine.dart";
 import "package:fast_immutable_collections/fast_immutable_collections.dart";
+import "package:repcircle/app/browser.dart";
 import "package:repcircle/circle/model/circle.dart";
+import "package:repcircle/enrol/model/invite_link.dart";
 import "package:repcircle/storage/database.dart";
 
 final circlesLoaded = Event<void>(debugLabel: "circlesLoaded");
@@ -40,7 +42,9 @@ final selection = Store<String?>.accum((ctx) {
   return null;
 }, debugLabel: "selection");
 
-final currentCircle = Store<Circle?>.derive(
-  (s) => circles(s).pick(selection(s)),
-  debugLabel: "currentCircle",
-);
+final currentCircle = Store<Circle?>.derive((s) {
+  final known = circles(s);
+  final opened = InviteLink.parse(browser(s).fragment)?.code;
+  final held = known.known.where((c) => c.invite == opened).firstOrNull;
+  return known.pick(selection(s) ?? held?.groupId);
+}, debugLabel: "currentCircle");

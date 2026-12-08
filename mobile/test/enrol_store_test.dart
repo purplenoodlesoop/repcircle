@@ -8,6 +8,7 @@ import "package:grpc/grpc.dart";
 import "package:repcircle/app/backoff.dart";
 import "package:repcircle/app/browser.dart";
 import "package:repcircle/app/rpc.dart";
+import "package:repcircle/circle/store/circles.dart";
 import "package:repcircle/enrol/model/enrol_status.dart";
 import "package:repcircle/enrol/model/enrolment.dart";
 import "package:repcircle/enrol/store/enrol.dart";
@@ -225,6 +226,32 @@ void main() {
       harness.scope.dispose();
     },
   );
+
+  test("opening a held circle's invite shows that circle", () async {
+    for (final group in ["g1", "g2"]) {
+      await db.putCircle(
+        groupId: group,
+        memberId: "m-$group",
+        token: "t-$group",
+        invite: "inv-$group",
+        name: group,
+        nickname: "Al",
+        creator: false,
+      );
+    }
+    final harness = Harness(
+      db: db,
+      api: LossyApi(lost: 0),
+      fragment: "#join=inv-g2",
+    );
+    final shown = await harness.scope
+        .stream(currentCircle)
+        .firstWhere((c) => c != null);
+    expect(shown?.groupId, "g2");
+    expect(harness.scope.read(openInvitation), isNull);
+    expect(harness.api.tokens, isEmpty);
+    harness.scope.dispose();
+  });
 
   test("a membership the browser failed to save is kept to resume", () async {
     final flaky = FlakyDatabase();

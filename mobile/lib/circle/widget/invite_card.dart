@@ -33,15 +33,19 @@ class InviteCard extends StatelessWidget {
           spacing: 12,
           children: [
             const Text("Invite friends"),
-            ColoredBox(
-              color: Colors.white,
-              child: QrImageView(data: link, size: 220),
-            ),
-            SelectableText(link),
-            FilledButton.tonal(
-              onPressed: () => _copy(context, link),
-              child: const Text("Copy link"),
-            ),
+            if (circle.invite.isEmpty)
+              const Text("Ask the creator for the current invite link")
+            else ...[
+              ColoredBox(
+                color: Colors.white,
+                child: QrImageView(data: link, size: 220),
+              ),
+              SelectableText(link),
+              FilledButton.tonal(
+                onPressed: () => _copy(context, link),
+                child: const Text("Copy link"),
+              ),
+            ],
             if (circle.creator) const _Rotate(),
           ],
         ),
