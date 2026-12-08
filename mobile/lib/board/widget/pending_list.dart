@@ -40,6 +40,8 @@ class _PendingView extends StatelessWidget {
           Text("Pending: ${pending.entry.described}"),
           if (pending.failure case final failure?)
             FailureView(failure: failure)
+          else if (pending.awaitingDay)
+            const Text("Not counted yet. Checking the circle's day.")
           else
             const Text("Sending"),
           Align(

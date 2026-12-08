@@ -26,17 +26,16 @@ final noticeDismissed = Event<Notice>(debugLabel: "noticeDismissed");
 final outboxResumed = Event<void>(debugLabel: "outboxResumed");
 
 final outbox = Store<Outbox>.accum((ctx) {
-  bool passed(LogEntry entry) {
-    final snapshot = live(ctx).shown;
-    return snapshot != null &&
-        snapshot.groupId == entry.groupId &&
-        entry.before(snapshot.day);
-  }
+  final closed = Completer<void>();
+  String? dayOf(String groupId) => switch (live(ctx).shown) {
+    final snapshot? when snapshot.groupId == groupId => snapshot.day,
+    _ => null,
+  };
 
   Stream<Outbox> send(LogEntry entry) async* {
     final db = database(ctx);
     for (final delay in backoff(ctx).delays) {
-      if (!ctx.current.holds(entry)) {
+      if (closed.isCompleted || !ctx.current.holds(entry)) {
         return;
       }
       final Failure failure;
@@ -49,11 +48,18 @@ final outbox = Store<Outbox>.accum((ctx) {
       } on Object catch (error) {
         failure = Failure.of(error);
       }
+      if (closed.isCompleted) {
+        return;
+      }
+      final day = dayOf(entry.groupId);
       switch (failure) {
         case TransportFailure():
           yield ctx.current.failing(entry, failure);
           await Future<void>.delayed(delay);
-        case OutdatedFailure() when passed(entry):
+        case OutdatedFailure() when day == null:
+          yield ctx.current.awaitingDay(entry);
+          return;
+        case OutdatedFailure() when day != null && entry.before(day):
           await entry.dropFrom(db);
           yield ctx.current.noting(entry, Notice.dayOver(entry));
           return;
@@ -69,6 +75,10 @@ final outbox = Store<Outbox>.accum((ctx) {
   }
 
   ctx
+    ..on(ctx.dispose, (_) {
+      closed.complete();
+      return const Stream.empty();
+    })
     ..on(outboxResumed, (_) async* {
       final rows = await database(ctx).allPending().get();
       final entries = rows.map(LogEntry.fromRow).toIList();
@@ -105,6 +115,21 @@ final outbox = Store<Outbox>.accum((ctx) {
       unawaited(entryQueued(ctx, entry));
     }, concurrency: Concurrency.queue)
     ..on(entryQueued, send, concurrency: Concurrency.parallel)
+    ..on(live, (state) async* {
+      final snapshot = state.shown;
+      if (snapshot == null) {
+        return;
+      }
+      for (final entry in ctx.current.awaitingIn(snapshot.groupId)) {
+        if (entry.before(snapshot.day)) {
+          await entry.dropFrom(database(ctx));
+          yield ctx.current.noting(entry, Notice.dayOver(entry));
+        } else {
+          yield ctx.current.resending(entry);
+          unawaited(entryQueued(ctx, entry));
+        }
+      }
+    }, concurrency: Concurrency.queue)
     ..on(entryDiscarded, (entry) async* {
       await entry.dropFrom(database(ctx));
       yield ctx.current.without(entry);

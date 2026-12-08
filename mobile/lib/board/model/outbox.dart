@@ -8,7 +8,11 @@ part "outbox.freezed.dart";
 
 @freezed
 abstract class Pending with _$Pending {
-  const factory Pending({required LogEntry entry, Failure? failure}) = _Pending;
+  const factory Pending({
+    required LogEntry entry,
+    Failure? failure,
+    @Default(false) bool awaitingDay,
+  }) = _Pending;
 }
 
 @freezed
@@ -63,12 +67,21 @@ abstract class Outbox with _$Outbox {
       ? this
       : copyWith(pending: pending.add(Pending(entry: entry)));
 
-  Outbox failing(LogEntry entry, Failure failure) => copyWith(
-    pending: pending
-        .map(
-          (p) => p.entry == entry ? Pending(entry: entry, failure: failure) : p,
-        )
-        .toIList(),
+  Outbox failing(LogEntry entry, Failure failure) =>
+      _replacing(entry, Pending(entry: entry, failure: failure));
+
+  Outbox awaitingDay(LogEntry entry) =>
+      _replacing(entry, Pending(entry: entry, awaitingDay: true));
+
+  Outbox resending(LogEntry entry) => _replacing(entry, Pending(entry: entry));
+
+  IList<LogEntry> awaitingIn(String groupId) => pending
+      .where((p) => p.awaitingDay && p.entry.groupId == groupId)
+      .map((p) => p.entry)
+      .toIList();
+
+  Outbox _replacing(LogEntry entry, Pending replacement) => copyWith(
+    pending: pending.map((p) => p.entry == entry ? replacement : p).toIList(),
   );
 
   Outbox without(LogEntry entry) =>

@@ -1,10 +1,11 @@
+import "dart:async";
+
 import "package:caffeine/caffeine.dart";
 import "package:drift/native.dart";
 import "package:fast_immutable_collections/fast_immutable_collections.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:grpc/grpc.dart";
 import "package:repcircle/app/backoff.dart";
-import "package:repcircle/app/failure.dart";
 import "package:repcircle/board/model/live.dart";
 import "package:repcircle/board/model/log_entry.dart";
 import "package:repcircle/board/model/outbox.dart";
@@ -18,7 +19,9 @@ import "package:repcircle/storage/database.dart";
 const today = "2026-12-08";
 
 final class ScriptedApi implements BoardApi {
-  ScriptedApi(this.answers);
+  ScriptedApi(this.answers, {this.hang = false});
+
+  final bool hang;
 
   final List<GrpcError?> answers;
 
@@ -30,6 +33,9 @@ final class ScriptedApi implements BoardApi {
   @override
   Future<Snapshot> log(String token, LogRequest request) async {
     keys.add(request.key);
+    if (answers.isEmpty && hang) {
+      await Completer<void>().future;
+    }
     final answer = answers.isEmpty
         ? const GrpcError.unavailable("down")
         : answers.removeAt(0);
@@ -40,24 +46,37 @@ final class ScriptedApi implements BoardApi {
   }
 }
 
+final dayShown = Event<Snapshot>(debugLabel: "dayShown");
+
+final launching = Store<Live>.accum((ctx) {
+  ctx.on(dayShown, (snapshot) async* {
+    yield Live.live(snapshot);
+  });
+  return const Live.connecting();
+}, debugLabel: "launching");
+
 final class Harness {
-  Harness({required LocalDatabase db, required ScriptedApi api, Live? shown})
-    : scope = Scope(
-        overrides: {
-          database.overrideWith(Store.accum((_) => db)),
-          boardApi.overrideWith(Store.derive((_) => api)),
-          live.overrideWith(
-            Store.accum(
-              (_) => shown ?? Live.live(Snapshot(groupId: "g1", day: today)),
-            ),
-          ),
-          backoff.overrideWith(
-            Store.accum(
-              (_) => const Backoff(steps: IListConst([Duration.zero])),
-            ),
-          ),
-        },
-      );
+  Harness({
+    required LocalDatabase db,
+    required ScriptedApi api,
+    Store<Live>? board,
+  }) : scope = Scope(
+         overrides: {
+           database.overrideWith(Store.accum((_) => db)),
+           boardApi.overrideWith(Store.derive((_) => api)),
+           live.overrideWith(
+             board ??
+                 Store.accum(
+                   (_) => Live.live(Snapshot(groupId: "g1", day: today)),
+                 ),
+           ),
+           backoff.overrideWith(
+             Store.accum(
+               (_) => const Backoff(steps: IListConst([Duration.zero])),
+             ),
+           ),
+         },
+       );
 
   final Scope scope;
 
@@ -115,7 +134,10 @@ void main() {
   });
 
   test("an unconfirmed entry is kept in storage, shown, and resumed", () async {
-    final first = Harness(db: db, api: ScriptedApi([]));
+    final first = Harness(
+      db: db,
+      api: ScriptedApi([const GrpcError.unavailable("lost")], hang: true),
+    );
     await first.ready();
     await first.scope.fire(logRequested, (
       activity: Activity.ACTIVITY_STEPS,
@@ -174,40 +196,60 @@ void main() {
     harness.scope.dispose();
   });
 
-  test(
-    "a refusal is not taken as a past day without its circle's day",
-    () async {
-      for (final shown in [
-        const Live.reconnecting(
-          failure: Failure.outdated(),
-          wait: Duration(seconds: 1),
-        ),
-        Live.live(Snapshot(groupId: "g2", day: "2026-12-09")),
-      ]) {
-        const entry = LogEntry(
-          groupId: "g1",
-          key: "$today/steps/9",
-          activity: Activity.ACTIVITY_STEPS,
-          amount: 40,
-          day: today,
-        );
-        await entry.keepIn(db);
-        final api = ScriptedApi([
-          const GrpcError.failedPrecondition("old"),
-          null,
-        ]);
-        final harness = Harness(db: db, api: api, shown: shown);
-        final box = await harness.until(
-          (box) => box.pending.isEmpty && api.keys.isNotEmpty,
-        );
-        expect(box.notices, isEmpty);
-        expect(api.keys, [entry.key, entry.key]);
-        expect(await db.allPending().get(), isEmpty);
-        await Future<void>.delayed(Duration.zero);
-        harness.scope.dispose();
-      }
-    },
-  );
+  test("a refusal waits for its circle's day, then drops a past day", () async {
+    const past = LogEntry(
+      groupId: "g1",
+      key: "2026-12-07/steps/9",
+      activity: Activity.ACTIVITY_STEPS,
+      amount: 40,
+      day: "2026-12-07",
+    );
+    await past.keepIn(db);
+    final api = ScriptedApi([const GrpcError.failedPrecondition("day")]);
+    final harness = Harness(db: db, api: api, board: launching);
+    final waiting = await harness.until(
+      (box) => box.pending.any((p) => p.awaitingDay),
+    );
+    expect(waiting.pending.single.failure, isNull);
+    expect(waiting.notices, isEmpty);
+    await harness.scope.fire(
+      dayShown,
+      Snapshot(groupId: "g2", day: "2026-12-09"),
+    );
+    expect(harness.scope.read(outbox).pending.single.awaitingDay, isTrue);
+    expect(await db.allPending().get(), hasLength(1));
+    await harness.scope.fire(dayShown, Snapshot(groupId: "g1", day: today));
+    final box = await harness.until((box) => box.notices.isNotEmpty);
+    expect(box.notices.single, const Notice.dayOver(past));
+    expect(box.pending, isEmpty);
+    expect(api.keys, [past.key]);
+    expect(await db.allPending().get(), isEmpty);
+    await Future<void>.delayed(Duration.zero);
+    harness.scope.dispose();
+  });
+
+  test("a refusal waits for its circle's day, then resends today's", () async {
+    const entry = LogEntry(
+      groupId: "g1",
+      key: "$today/steps/9",
+      activity: Activity.ACTIVITY_STEPS,
+      amount: 40,
+      day: today,
+    );
+    await entry.keepIn(db);
+    final api = ScriptedApi([const GrpcError.failedPrecondition("old"), null]);
+    final harness = Harness(db: db, api: api, board: launching);
+    await harness.until((box) => box.pending.any((p) => p.awaitingDay));
+    await harness.scope.fire(dayShown, Snapshot(groupId: "g1", day: today));
+    final box = await harness.until(
+      (box) => box.pending.isEmpty && api.keys.length > 1,
+    );
+    expect(box.notices, isEmpty);
+    expect(api.keys, [entry.key, entry.key]);
+    expect(await db.allPending().get(), isEmpty);
+    await Future<void>.delayed(Duration.zero);
+    harness.scope.dispose();
+  });
 
   test("another refusal drops the entry and shows its code", () async {
     final api = ScriptedApi([const GrpcError.resourceExhausted("limit")]);

@@ -15,7 +15,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$Pending {
 
- LogEntry get entry; Failure? get failure;
+ LogEntry get entry; Failure? get failure; bool get awaitingDay;
 /// Create a copy of Pending
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -27,20 +27,20 @@ $PendingCopyWith<Pending> get copyWith => _$PendingCopyWithImpl<Pending>(this as
 @override
 bool operator ==(Object other) {
   final _this = this as Pending;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is Pending&&(identical(other.entry, _this.entry) || other.entry == _this.entry)&&(identical(other.failure, _this.failure) || other.failure == _this.failure));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is Pending&&(identical(other.entry, _this.entry) || other.entry == _this.entry)&&(identical(other.failure, _this.failure) || other.failure == _this.failure)&&(identical(other.awaitingDay, _this.awaitingDay) || other.awaitingDay == _this.awaitingDay));
 }
 
 
 @override
 int get hashCode {
   final _this = this as Pending;
-  return Object.hash(runtimeType,_this.entry,_this.failure);
+  return Object.hash(runtimeType,_this.entry,_this.failure,_this.awaitingDay);
 }
 
 @override
 String toString() {
   final _this = this as Pending;
-  return 'Pending(entry: ${_this.entry}, failure: ${_this.failure})';
+  return 'Pending(entry: ${_this.entry}, failure: ${_this.failure}, awaitingDay: ${_this.awaitingDay})';
 }
 
 
@@ -51,7 +51,7 @@ abstract mixin class $PendingCopyWith<$Res>  {
   factory $PendingCopyWith(Pending value, $Res Function(Pending) _then) = _$PendingCopyWithImpl;
 @useResult
 $Res call({
- LogEntry entry, Failure? failure
+ LogEntry entry, Failure? failure, bool awaitingDay
 });
 
 
@@ -68,11 +68,12 @@ class _$PendingCopyWithImpl<$Res>
 
 /// Create a copy of Pending
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? entry = null,Object? failure = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? entry = null,Object? failure = freezed,Object? awaitingDay = null,}) {
   return _then(Pending(
 entry: null == entry ? _self.entry : entry // ignore: cast_nullable_to_non_nullable
 as LogEntry,failure: freezed == failure ? _self.failure : failure // ignore: cast_nullable_to_non_nullable
-as Failure?,
+as Failure?,awaitingDay: null == awaitingDay ? _self.awaitingDay : awaitingDay // ignore: cast_nullable_to_non_nullable
+as bool,
   ));
 }
 /// Create a copy of Pending
@@ -178,10 +179,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( LogEntry entry,  Failure? failure)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( LogEntry entry,  Failure? failure,  bool awaitingDay)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _Pending() when $default != null:
-return $default(_that.entry,_that.failure);case _:
+return $default(_that.entry,_that.failure,_that.awaitingDay);case _:
   return orElse();
 
 }
@@ -199,10 +200,10 @@ return $default(_that.entry,_that.failure);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( LogEntry entry,  Failure? failure)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( LogEntry entry,  Failure? failure,  bool awaitingDay)  $default,) {final _that = this;
 switch (_that) {
 case _Pending():
-return $default(_that.entry,_that.failure);case _:
+return $default(_that.entry,_that.failure,_that.awaitingDay);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -219,10 +220,10 @@ return $default(_that.entry,_that.failure);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( LogEntry entry,  Failure? failure)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( LogEntry entry,  Failure? failure,  bool awaitingDay)?  $default,) {final _that = this;
 switch (_that) {
 case _Pending() when $default != null:
-return $default(_that.entry,_that.failure);case _:
+return $default(_that.entry,_that.failure,_that.awaitingDay);case _:
   return null;
 
 }
@@ -234,11 +235,12 @@ return $default(_that.entry,_that.failure);case _:
 
 
 class _Pending implements Pending {
-  const _Pending({required this.entry, this.failure});
+  const _Pending({required this.entry, this.failure, this.awaitingDay = false});
   
 
 @override final  LogEntry entry;
 @override final  Failure? failure;
+@override@JsonKey() final  bool awaitingDay;
 
 /// Create a copy of Pending
 /// with the given fields replaced by the non-null parameter values.
@@ -250,18 +252,18 @@ _$PendingCopyWith<_Pending> get copyWith => __$PendingCopyWithImpl<_Pending>(thi
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Pending&&(identical(other.entry, entry) || other.entry == entry)&&(identical(other.failure, failure) || other.failure == failure));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Pending&&(identical(other.entry, entry) || other.entry == entry)&&(identical(other.failure, failure) || other.failure == failure)&&(identical(other.awaitingDay, awaitingDay) || other.awaitingDay == awaitingDay));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,entry,failure);
+    return Object.hash(runtimeType,entry,failure,awaitingDay);
 }
 
 @override
 String toString() {
-    return 'Pending(entry: $entry, failure: $failure)';
+    return 'Pending(entry: $entry, failure: $failure, awaitingDay: $awaitingDay)';
 }
 
 
@@ -272,7 +274,7 @@ abstract mixin class _$PendingCopyWith<$Res> implements $PendingCopyWith<$Res> {
   factory _$PendingCopyWith(_Pending value, $Res Function(_Pending) _then) = __$PendingCopyWithImpl;
 @override @useResult
 $Res call({
- LogEntry entry, Failure? failure
+ LogEntry entry, Failure? failure, bool awaitingDay
 });
 
 
@@ -289,11 +291,12 @@ class __$PendingCopyWithImpl<$Res>
 
 /// Create a copy of Pending
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? entry = null,Object? failure = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? entry = null,Object? failure = freezed,Object? awaitingDay = null,}) {
   return _then(_Pending(
 entry: null == entry ? _self.entry : entry // ignore: cast_nullable_to_non_nullable
 as LogEntry,failure: freezed == failure ? _self.failure : failure // ignore: cast_nullable_to_non_nullable
-as Failure?,
+as Failure?,awaitingDay: null == awaitingDay ? _self.awaitingDay : awaitingDay // ignore: cast_nullable_to_non_nullable
+as bool,
   ));
 }
 
