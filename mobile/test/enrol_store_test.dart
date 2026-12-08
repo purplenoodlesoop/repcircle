@@ -250,6 +250,7 @@ void main() {
     expect(shown?.groupId, "g2");
     expect(harness.scope.read(openInvitation), isNull);
     expect(harness.api.tokens, isEmpty);
+    await Future<void>.delayed(Duration.zero);
     harness.scope.dispose();
   });
 
