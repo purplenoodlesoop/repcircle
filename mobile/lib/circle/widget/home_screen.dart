@@ -17,7 +17,7 @@ class HomeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     context.state(enrolStatus);
-    final invite = context.state(invitation);
+    final invite = context.state(openInvitation);
     final known = context.state(circles);
     final current = context.state(currentCircle);
     return Frame(

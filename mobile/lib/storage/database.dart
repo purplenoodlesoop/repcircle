@@ -6,7 +6,7 @@ import "package:repcircle/storage/opener_native.dart"
 part "database.g.dart";
 
 @DriftDatabase(include: {"local.drift"})
-final class LocalDatabase extends _$LocalDatabase {
+base class LocalDatabase extends _$LocalDatabase {
   LocalDatabase(super.e);
 
   @override

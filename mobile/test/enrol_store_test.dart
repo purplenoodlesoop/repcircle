@@ -16,7 +16,9 @@ import "package:repcircle/gen/repcircle/v1/group.pb.dart";
 import "package:repcircle/storage/database.dart";
 
 final class LossyApi implements CircleApi {
-  LossyApi({required this.lost});
+  LossyApi({required this.lost, this.group});
+
+  final String? group;
 
   final int lost;
 
@@ -30,7 +32,7 @@ final class LossyApi implements CircleApi {
       throw const GrpcError.unavailable("response lost");
     }
     return Membership(
-      groupId: "group-$token",
+      groupId: group ?? "group-$token",
       memberId: "member-$token",
       invite: Invite(code: "invite"),
     );
@@ -48,6 +50,37 @@ final class LossyApi implements CircleApi {
 
   @override
   Future<Invite> rotate(String token) async => Invite(code: "rotated");
+}
+
+final class FlakyDatabase extends LocalDatabase {
+  FlakyDatabase() : super(NativeDatabase.memory());
+
+  final failures = <String>[];
+
+  @override
+  Future<int> putCircle({
+    required String groupId,
+    required String memberId,
+    required String token,
+    required String invite,
+    required String name,
+    required String nickname,
+    required bool creator,
+  }) {
+    if (failures.isEmpty) {
+      failures.add(token);
+      throw StateError("storage full");
+    }
+    return super.putCircle(
+      groupId: groupId,
+      memberId: memberId,
+      token: token,
+      invite: invite,
+      name: name,
+      nickname: nickname,
+      creator: creator,
+    );
+  }
 }
 
 final class FixedBrowser implements Browser {
@@ -159,5 +192,60 @@ void main() {
     expect(await db.allCircles().get(), hasLength(2));
     expect(await db.pendingEnrolments().get(), isEmpty);
     harness.scope.dispose();
+  });
+
+  test(
+    "a held circle keeps its membership when its invite is opened",
+    () async {
+      await db.putCircle(
+        groupId: "g1",
+        memberId: "m1",
+        token: "t1",
+        invite: "inv1",
+        name: "C",
+        nickname: "Al",
+        creator: true,
+      );
+      final api = LossyApi(lost: 0, group: "g1");
+      final harness = Harness(db: db, api: api, fragment: "#join=inv1");
+      harness.scope.read(enrolStatus);
+      await harness.scope.fire(
+        enrolRequested,
+        const EnrolRequest.join(invite: "inv1", nickname: "Al"),
+      );
+      await harness.scope.fire(
+        enrolRequested,
+        const EnrolRequest.join(invite: "inv2", nickname: "Al"),
+      );
+      expect(api.invites, ["inv2"]);
+      final kept = await db.allCircles().get();
+      expect(kept.single.token, "t1");
+      expect(kept.single.creator, isTrue);
+      expect(await db.pendingEnrolments().get(), isEmpty);
+      harness.scope.dispose();
+    },
+  );
+
+  test("a membership the browser failed to save is kept to resume", () async {
+    final flaky = FlakyDatabase();
+    final first = Harness(db: flaky, api: LossyApi(lost: 0));
+    first.scope.read(enrolStatus);
+    await first.scope.fire(
+      enrolRequested,
+      const EnrolRequest.create(name: "Gym", nickname: "Ann", timezone: "UTC"),
+    );
+    expect(first.scope.read(enrolStatus), isA<EnrolFailed>());
+    final pending = await flaky.pendingEnrolments().get();
+    expect(pending.single.token, flaky.failures.single);
+    first.scope.dispose();
+    final api = LossyApi(lost: 0);
+    final second = Harness(db: flaky, api: api);
+    final resumed = second.settled();
+    second.scope.read(enrolStatus);
+    expect(await resumed, isA<Enrolled>());
+    expect(api.tokens, [flaky.failures.single]);
+    expect((await flaky.allCircles().get()).single.token, api.tokens.single);
+    second.scope.dispose();
+    await flaky.close();
   });
 }

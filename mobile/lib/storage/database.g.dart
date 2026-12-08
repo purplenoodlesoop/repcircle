@@ -1036,7 +1036,7 @@ abstract class _$LocalDatabase extends GeneratedDatabase {
     required bool creator,
   }) {
     return customInsert(
-      'INSERT OR REPLACE INTO memberships (group_id, member_id, token, invite, name, nickname, creator) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)',
+      'INSERT INTO memberships (group_id, member_id, token, invite, name, nickname, creator) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7) ON CONFLICT (group_id) DO NOTHING',
       variables: [
         Variable<String>(groupId),
         Variable<String>(memberId),
@@ -1048,6 +1048,14 @@ abstract class _$LocalDatabase extends GeneratedDatabase {
       ],
       updates: {this.memberships},
     );
+  }
+
+  Selectable<CircleRow> circleOf({required String groupId}) {
+    return customSelect(
+      'SELECT * FROM memberships WHERE group_id = ?1',
+      variables: [Variable<String>(groupId)],
+      readsFrom: {this.memberships},
+    ).asyncMap(this.memberships.mapFromRow);
   }
 
   Future<int> setInvite({required String invite, required String groupId}) {

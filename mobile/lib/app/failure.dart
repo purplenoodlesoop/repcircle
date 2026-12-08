@@ -18,6 +18,8 @@ sealed class Failure with _$Failure {
     required String detail,
   }) = RefusedFailure;
 
+  const factory Failure.local(String detail) = LocalFailure;
+
   const Failure._();
 
   factory Failure.of(Object error) => switch (error) {
@@ -43,6 +45,8 @@ sealed class Failure with _$Failure {
   String get plain => switch (this) {
     TransportFailure() => "Can't reach the server. Trying again.",
     OutdatedFailure() => "A new version is available - reload",
+    LocalFailure() =>
+      "This browser could not save the circle. Reopen the app to finish.",
     RefusedFailure(:final code) => switch (code) {
       StatusCode.invalidArgument =>
         "Check the name, nickname and timezone and try again.",
@@ -63,5 +67,6 @@ sealed class Failure with _$Failure {
     TransportFailure(:final code, :final detail) => "$code $detail",
     OutdatedFailure() => "FAILED_PRECONDITION protocol",
     RefusedFailure(:final codeName, :final detail) => "$codeName $detail",
+    LocalFailure(:final detail) => "LOCAL $detail",
   };
 }

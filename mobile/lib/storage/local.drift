@@ -23,9 +23,12 @@ CREATE TABLE log_sequence (
 
 allCircles: SELECT * FROM memberships ORDER BY rowid;
 
-putCircle: INSERT OR REPLACE INTO memberships
+putCircle: INSERT INTO memberships
   (group_id, member_id, token, invite, name, nickname, creator)
-  VALUES (:group_id, :member_id, :token, :invite, :name, :nickname, :creator);
+  VALUES (:group_id, :member_id, :token, :invite, :name, :nickname, :creator)
+  ON CONFLICT (group_id) DO NOTHING;
+
+circleOf: SELECT * FROM memberships WHERE group_id = :group_id;
 
 setInvite: UPDATE memberships SET invite = :invite WHERE group_id = :group_id;
 
