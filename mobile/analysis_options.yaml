@@ -1,0 +1,17 @@
+include: package:ai_dart_linter/ai_dart_linter.yaml
+
+analyzer:
+  exclude:
+    - build/**
+    - lib/gen/**
+    - "**/*.freezed.dart"
+    - "**/*.g.dart"
+    - "**/*.gr.dart"
+    - android/**
+    - ios/**
+    - web/**
+    - windows/**
+    - macos/**
+    - linux/**
+  errors:
+    included_file_warning: ignore

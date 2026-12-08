@@ -50,6 +50,8 @@
         tasks
         ./nix/haskell.nix
         ./nix/proto.nix
+        ./nix/pwa.nix
+        ./nix/mobile.nix
         ./nix/checks.nix
         ./nix/tasks.nix
       ];

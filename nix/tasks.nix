@@ -32,6 +32,14 @@ in
       '';
     };
 
+    mobile-lock = {
+      description = "Write mobile/pubspec.lock.json from mobile/pubspec.lock, after a pub get";
+      body = ''
+        ${reroot}
+        ${pkgs.yq-go}/bin/yq -o=json mobile/pubspec.lock > mobile/pubspec.lock.json
+      '';
+    };
+
     fmt = {
       description = "Format the Nix, the Haskell and the contract in place";
       body = ''
