@@ -4,6 +4,7 @@ import "package:fast_immutable_collections/fast_immutable_collections.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:grpc/grpc.dart";
 import "package:repcircle/app/backoff.dart";
+import "package:repcircle/app/failure.dart";
 import "package:repcircle/board/model/live.dart";
 import "package:repcircle/board/model/log_entry.dart";
 import "package:repcircle/board/model/outbox.dart";
@@ -40,13 +41,15 @@ final class ScriptedApi implements BoardApi {
 }
 
 final class Harness {
-  Harness({required LocalDatabase db, required ScriptedApi api})
+  Harness({required LocalDatabase db, required ScriptedApi api, Live? shown})
     : scope = Scope(
         overrides: {
           database.overrideWith(Store.accum((_) => db)),
           boardApi.overrideWith(Store.derive((_) => api)),
           live.overrideWith(
-            Store.accum((_) => Live.live(Snapshot(groupId: "g1", day: today))),
+            Store.accum(
+              (_) => shown ?? Live.live(Snapshot(groupId: "g1", day: today)),
+            ),
           ),
           backoff.overrideWith(
             Store.accum(
@@ -170,6 +173,41 @@ void main() {
     await Future<void>.delayed(Duration.zero);
     harness.scope.dispose();
   });
+
+  test(
+    "a refusal is not taken as a past day without its circle's day",
+    () async {
+      for (final shown in [
+        const Live.reconnecting(
+          failure: Failure.outdated(),
+          wait: Duration(seconds: 1),
+        ),
+        Live.live(Snapshot(groupId: "g2", day: "2026-12-09")),
+      ]) {
+        const entry = LogEntry(
+          groupId: "g1",
+          key: "$today/steps/9",
+          activity: Activity.ACTIVITY_STEPS,
+          amount: 40,
+          day: today,
+        );
+        await entry.keepIn(db);
+        final api = ScriptedApi([
+          const GrpcError.failedPrecondition("old"),
+          null,
+        ]);
+        final harness = Harness(db: db, api: api, shown: shown);
+        final box = await harness.until(
+          (box) => box.pending.isEmpty && api.keys.isNotEmpty,
+        );
+        expect(box.notices, isEmpty);
+        expect(api.keys, [entry.key, entry.key]);
+        expect(await db.allPending().get(), isEmpty);
+        await Future<void>.delayed(Duration.zero);
+        harness.scope.dispose();
+      }
+    },
+  );
 
   test("another refusal drops the entry and shows its code", () async {
     final api = ScriptedApi([const GrpcError.resourceExhausted("limit")]);

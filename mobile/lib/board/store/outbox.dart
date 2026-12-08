@@ -26,11 +26,11 @@ final noticeDismissed = Event<Notice>(debugLabel: "noticeDismissed");
 final outboxResumed = Event<void>(debugLabel: "outboxResumed");
 
 final outbox = Store<Outbox>.accum((ctx) {
-  bool current(LogEntry entry) {
+  bool passed(LogEntry entry) {
     final snapshot = live(ctx).shown;
     return snapshot != null &&
         snapshot.groupId == entry.groupId &&
-        snapshot.day == entry.day;
+        entry.before(snapshot.day);
   }
 
   Stream<Outbox> send(LogEntry entry) async* {
@@ -53,13 +53,13 @@ final outbox = Store<Outbox>.accum((ctx) {
         case TransportFailure():
           yield ctx.current.failing(entry, failure);
           await Future<void>.delayed(delay);
-        case OutdatedFailure() when current(entry):
-          yield ctx.current.failing(entry, failure);
-          await Future<void>.delayed(delay);
-        case OutdatedFailure():
+        case OutdatedFailure() when passed(entry):
           await entry.dropFrom(db);
           yield ctx.current.noting(entry, Notice.dayOver(entry));
           return;
+        case OutdatedFailure():
+          yield ctx.current.failing(entry, failure);
+          await Future<void>.delayed(delay);
         case RefusedFailure() || LocalFailure():
           await entry.dropFrom(db);
           yield ctx.current.noting(entry, Notice.refused(entry, failure));
