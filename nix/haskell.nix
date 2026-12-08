@@ -2,10 +2,14 @@
   pkgs,
   lib,
   config,
+  peculiar-rpc,
   ...
 }:
 let
-  hp = pkgs.haskellPackages;
+  # peculiar-rpc pins its HTTP stack (http2, warp, wai) for security fixes;
+  # everything here builds against that same package set.
+  hp = import "${peculiar-rpc}/nix/haskell-packages.nix" { inherit lib pkgs; };
+  rpc = peculiar-rpc.packages.${pkgs.stdenv.hostPlatform.system};
 
   repcircle-core = hp.mkDerivation {
     pname = "repcircle-core";
@@ -41,6 +45,8 @@ let
       mkdir -p gen/haskell
       cp -r ${config.flake.packages.proto-hs}/. gen/haskell/
     '';
+    isLibrary = true;
+    isExecutable = true;
     libraryHaskellDepends = with hp; [
       base
       base16-bytestring
@@ -50,22 +56,39 @@ let
       bytestring
       containers
       cryptohash-sha256
+      directory
       entropy
+      filepath
+      http-types
       microlens
+      mime-types
+      rpc.peculiar-rpc
       proto-lens
       proto-lens-runtime
       repcircle-core
       sqlite-simple
+      stm
       text
       time
+      wai
+    ];
+    executableHaskellDepends = with hp; [
+      base
+      text
     ];
     testHaskellDepends = with hp; [
+      async
       base
       bytestring
+      case-insensitive
       containers
       hedgehog
+      http-client
+      http-types
       microlens
+      rpc.peculiar-rpc
       proto-lens
+      stm
       temporary
       text
       time

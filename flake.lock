@@ -78,6 +78,33 @@
         "type": "github"
       }
     },
+    "peculiar-rpc": {
+      "inputs": {
+        "ai-haskell-linter": [
+          "ai-haskell-linter"
+        ],
+        "core-flake": [
+          "core-flake"
+        ],
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1791395984,
+        "narHash": "sha256-eFWnyHgAKDSJE96+NGhw4nesuZscC64TLcngPBT3pAA=",
+        "owner": "peculiar-systems",
+        "repo": "peculiar-rpc",
+        "rev": "ab0e146feb47e1c862fb72302926262da46a3698",
+        "type": "github"
+      },
+      "original": {
+        "owner": "peculiar-systems",
+        "ref": "v0.3.0.0",
+        "repo": "peculiar-rpc",
+        "type": "github"
+      }
+    },
     "proto-baseline": {
       "flake": false,
       "locked": {
@@ -100,6 +127,7 @@
         "ai-haskell-linter": "ai-haskell-linter",
         "core-flake": "core-flake",
         "nixpkgs": "nixpkgs",
+        "peculiar-rpc": "peculiar-rpc",
         "proto-baseline": "proto-baseline"
       }
     },

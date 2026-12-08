@@ -14,6 +14,14 @@
       inputs.nixpkgs.follows = "nixpkgs";
       inputs.core-flake.follows = "core-flake";
     };
+    # gRPC, gRPC-Web and Connect for the server, with the HTTP package set it
+    # is built against.
+    peculiar-rpc = {
+      url = "github:peculiar-systems/peculiar-rpc/v0.3.0.0";
+      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.core-flake.follows = "core-flake";
+      inputs.ai-haskell-linter.follows = "ai-haskell-linter";
+    };
     # The contract as last deployed; buf breaking compares against it.
     proto-baseline = {
       url = "github:purplenoodlesoop/repcircle/956918ca7dcb4a37094cde7fb5c84bec6d888cca";
@@ -26,11 +34,18 @@
       core-flake,
       proto-baseline,
       ai-haskell-linter,
+      peculiar-rpc,
       ...
     }:
     with core-flake;
     lib.evalFlake {
-      specialArgs = { inherit proto-baseline ai-haskell-linter; };
+      specialArgs = {
+        inherit
+          proto-baseline
+          ai-haskell-linter
+          peculiar-rpc
+          ;
+      };
       perSystem.imports = with nixosModules; [
         tasks
         ./nix/haskell.nix

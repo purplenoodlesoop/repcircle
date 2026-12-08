@@ -66,9 +66,13 @@ library
         RepCircle.Server.Env
         RepCircle.Server.Errors
         RepCircle.Server.Groups
+        RepCircle.Server.Main
         RepCircle.Server.Query
+        RepCircle.Server.Rpc
         RepCircle.Server.Schema
         RepCircle.Server.Secret
+        RepCircle.Server.Static
+        RepCircle.Server.Watch
     build-depends:
         base >=4.20 && <5,
         base16-bytestring >=1.0 && <1.1,
@@ -78,14 +82,21 @@ library
         bytestring >=0.12 && <0.13,
         containers >=0.6 && <0.8,
         cryptohash-sha256 >=0.11 && <0.12,
+        directory >=1.3 && <1.4,
         entropy >=0.4 && <0.5,
+        filepath >=1.4 && <1.6,
+        http-types >=0.12 && <0.13,
         microlens >=0.4 && <0.5,
+        mime-types >=0.1 && <0.2,
+        peculiar-rpc >=0.3 && <0.4,
         proto-lens >=0.7 && <0.8,
         repcircle-core,
         repcircle-server:repcircle-proto,
         sqlite-simple >=0.4 && <0.5,
+        stm >=2.5 && <2.6,
         text >=2.0 && <2.2,
-        time >=1.12 && <1.15
+        time >=1.12 && <1.15,
+        wai >=3.2 && <3.3
 
 test-suite repcircle-server-test
     import:          lang
@@ -106,3 +117,37 @@ test-suite repcircle-server-test
         temporary >=1.3 && <1.4,
         text >=2.0 && <2.2,
         time >=1.12 && <1.15
+
+executable repcircle-server
+    import:          lang
+    hs-source-dirs:  app
+    main-is:         Main.hs
+    ghc-options:     -threaded -rtsopts "-with-rtsopts=-N -A64m"
+    build-depends:
+        base >=4.20 && <5,
+        repcircle-server,
+        text >=2.0 && <2.2
+
+test-suite repcircle-server-wire
+    import:          lang
+    type:            exitcode-stdio-1.0
+    hs-source-dirs:  test
+    main-is:         Wire.hs
+    ghc-options:     -threaded -rtsopts "-with-rtsopts=-N"
+    build-depends:
+        async >=2.2 && <2.3,
+        base >=4.20 && <5,
+        bytestring >=0.12 && <0.13,
+        case-insensitive >=1.2 && <1.3,
+        directory >=1.3 && <1.4,
+        hedgehog >=1.4 && <1.6,
+        http-client >=0.7 && <0.8,
+        http-types >=0.12 && <0.13,
+        microlens >=0.4 && <0.5,
+        peculiar-rpc >=0.3 && <0.4,
+        proto-lens >=0.7 && <0.8,
+        repcircle-server,
+        repcircle-server:repcircle-proto,
+        stm >=2.5 && <2.6,
+        temporary >=1.3 && <1.4,
+        text >=2.0 && <2.2
