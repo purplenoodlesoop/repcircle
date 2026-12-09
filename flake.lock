@@ -108,17 +108,17 @@
     "proto-baseline": {
       "flake": false,
       "locked": {
-        "lastModified": 1796685428,
-        "narHash": "sha256-TCVwog6cXsQIZ88ob889N/C2X1FZRXc88+74+qD8BH8=",
+        "lastModified": 1796809780,
+        "narHash": "sha256-iiuy3Dlw4w/xWtzDrcBaTS1QXvrWMby5w0/Ne9H4MqU=",
         "owner": "purplenoodlesoop",
         "repo": "repcircle",
-        "rev": "956918ca7dcb4a37094cde7fb5c84bec6d888cca",
+        "rev": "aeaa2f78478e9464146d0177b990d59a7638c390",
         "type": "github"
       },
       "original": {
         "owner": "purplenoodlesoop",
         "repo": "repcircle",
-        "rev": "956918ca7dcb4a37094cde7fb5c84bec6d888cca",
+        "rev": "aeaa2f78478e9464146d0177b990d59a7638c390",
         "type": "github"
       }
     },

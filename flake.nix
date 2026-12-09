@@ -24,7 +24,7 @@
     };
     # The contract as last deployed; buf breaking compares against it.
     proto-baseline = {
-      url = "github:purplenoodlesoop/repcircle/956918ca7dcb4a37094cde7fb5c84bec6d888cca";
+      url = "github:purplenoodlesoop/repcircle/aeaa2f78478e9464146d0177b990d59a7638c390";
       flake = false;
     };
   };
