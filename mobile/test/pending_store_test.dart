@@ -6,10 +6,12 @@ import "package:fast_immutable_collections/fast_immutable_collections.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:grpc/grpc.dart";
 import "package:repcircle/app/backoff.dart";
+import "package:repcircle/app/failure.dart";
 import "package:repcircle/board/model/live.dart";
 import "package:repcircle/board/model/log_entry.dart";
 import "package:repcircle/board/model/outbox.dart";
 import "package:repcircle/board/store/board_api.dart";
+import "package:repcircle/board/store/calendar.dart";
 import "package:repcircle/board/store/live.dart";
 import "package:repcircle/board/store/outbox.dart";
 import "package:repcircle/circle/store/circles.dart";
@@ -55,11 +57,30 @@ final launching = Store<Live>.accum((ctx) {
   return const Live.connecting();
 }, debugLabel: "launching");
 
+final class FixedCalendar extends Calendar {
+  const FixedCalendar(this.clock);
+
+  final String? clock;
+
+  @override
+  String? today(String timezone) => clock;
+}
+
+final staleBoard = Store<Live>.accum(
+  (_) => Live.reconnecting(
+    last: Snapshot(groupId: "g1", day: "2026-12-07", timezone: "Asia/Tokyo"),
+    failure: const Failure.transport(code: "UNAVAILABLE", detail: ""),
+    wait: const Duration(seconds: 15),
+  ),
+  debugLabel: "staleBoard",
+);
+
 final class Harness {
   Harness({
     required LocalDatabase db,
     required ScriptedApi api,
     Store<Live>? board,
+    String? clock,
   }) : scope = Scope(
          overrides: {
            database.overrideWith(Store.accum((_) => db)),
@@ -70,6 +91,7 @@ final class Harness {
                    (_) => Live.live(Snapshot(groupId: "g1", day: today)),
                  ),
            ),
+           calendar.overrideWith(Store.accum((_) => FixedCalendar(clock))),
            backoff.overrideWith(
              Store.accum(
                (_) => const Backoff(steps: IListConst([Duration.zero])),
@@ -247,6 +269,59 @@ void main() {
     expect(box.notices, isEmpty);
     expect(api.keys, [entry.key, entry.key]);
     expect(await db.allPending().get(), isEmpty);
+    await Future<void>.delayed(Duration.zero);
+    harness.scope.dispose();
+  });
+
+  test("the circle's day is the later of its snapshot and its clock", () {
+    final snapshot = Snapshot(day: "2026-12-07", timezone: "Asia/Tokyo");
+    expect(const FixedCalendar("2026-12-08").current(snapshot), "2026-12-08");
+    expect(const FixedCalendar("2026-12-06").current(snapshot), "2026-12-07");
+    expect(const FixedCalendar(null).current(snapshot), "2026-12-07");
+  });
+
+  test(
+    "a stale board after midnight drops a refused entry of the old day",
+    () async {
+      const past = LogEntry(
+        groupId: "g1",
+        key: "2026-12-07/squats/5",
+        activity: Activity.ACTIVITY_SQUATS,
+        amount: 10,
+        day: "2026-12-07",
+      );
+      await past.keepIn(db);
+      final api = ScriptedApi([const GrpcError.failedPrecondition("day")]);
+      final harness = Harness(
+        db: db,
+        api: api,
+        board: staleBoard,
+        clock: "2026-12-08",
+      );
+      final box = await harness.until((box) => box.notices.isNotEmpty);
+      expect(box.notices.single, const Notice.dayOver(past));
+      expect(box.pending, isEmpty);
+      expect(await db.allPending().get(), isEmpty);
+      await Future<void>.delayed(Duration.zero);
+      harness.scope.dispose();
+    },
+  );
+
+  test("a log on a stale board after midnight is dated today", () async {
+    final api = ScriptedApi([null]);
+    final harness = Harness(
+      db: db,
+      api: api,
+      board: staleBoard,
+      clock: "2026-12-08",
+    );
+    await harness.ready();
+    await harness.scope.fire(logRequested, (
+      activity: Activity.ACTIVITY_PUSHUPS,
+      amount: 12,
+    ));
+    await harness.until((box) => box.pending.isEmpty && api.keys.isNotEmpty);
+    expect(api.keys, ["2026-12-08/pushups/1"]);
     await Future<void>.delayed(Duration.zero);
     harness.scope.dispose();
   });

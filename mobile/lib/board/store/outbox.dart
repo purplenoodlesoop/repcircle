@@ -8,6 +8,7 @@ import "package:repcircle/board/model/log_entry.dart";
 import "package:repcircle/board/model/log_key.dart";
 import "package:repcircle/board/model/outbox.dart";
 import "package:repcircle/board/store/board_api.dart";
+import "package:repcircle/board/store/calendar.dart";
 import "package:repcircle/board/store/live.dart";
 import "package:repcircle/circle/store/circles.dart";
 import "package:repcircle/gen/repcircle/v1/board.pb.dart";
@@ -28,7 +29,9 @@ final outboxResumed = Event<void>(debugLabel: "outboxResumed");
 final outbox = Store<Outbox>.accum((ctx) {
   final closed = Completer<void>();
   String? dayOf(String groupId) => switch (live(ctx).shown) {
-    final snapshot? when snapshot.groupId == groupId => snapshot.day,
+    final snapshot? when snapshot.groupId == groupId => calendar(
+      ctx,
+    ).current(snapshot),
     _ => null,
   };
 
@@ -101,7 +104,11 @@ final outbox = Store<Outbox>.accum((ctx) {
         final seq = (await db.nextLogSequence()).single;
         entry = LogEntry.keyed(
           groupId: circle.groupId,
-          key: LogKey(day: snapshot.day, activity: draft.activity, seq: seq),
+          key: LogKey(
+            day: calendar(ctx).current(snapshot),
+            activity: draft.activity,
+            seq: seq,
+          ),
           amount: draft.amount,
         );
         await entry.keepIn(db);
@@ -121,7 +128,7 @@ final outbox = Store<Outbox>.accum((ctx) {
         return;
       }
       for (final entry in ctx.current.awaitingIn(snapshot.groupId)) {
-        if (entry.before(snapshot.day)) {
+        if (entry.before(calendar(ctx).current(snapshot))) {
           await entry.dropFrom(database(ctx));
           yield ctx.current.noting(entry, Notice.dayOver(entry));
         } else {
