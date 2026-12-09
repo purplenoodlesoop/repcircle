@@ -64,14 +64,14 @@ in
 
     fmt-check = pkgs.runCommandLocal "fmt-check" { } ''
       cd ${root}
-      ${pkgs.nixfmt}/bin/nixfmt --check flake.nix nix/*.nix
+      ${pkgs.nixfmt}/bin/nixfmt --check flake.nix nix/*.nix nixos/*.nix
       LANG=C.UTF-8 ${fourmolu}/bin/fourmolu --config ${fourmolu-config} --mode check ${haskellSources}
       touch "$out"
     '';
 
     lint-check = pkgs.runCommandLocal "lint-check" { } ''
       cd ${root}
-      ${pkgs.deadnix}/bin/deadnix --fail flake.nix nix
+      ${pkgs.deadnix}/bin/deadnix --fail flake.nix nix nixos
       LANG=C.UTF-8 ${hlint}/bin/hlint --hint=${hlint-config} ${haskellLanguage} ${haskellSources}
       touch "$out"
     '';
