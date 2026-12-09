@@ -66,13 +66,37 @@ final class FixedCalendar extends Calendar {
   String? today(String timezone) => clock;
 }
 
-final staleBoard = Store<Live>.accum(
-  (_) => Live.reconnecting(
+final boardOutdated = Event<void>(debugLabel: "boardOutdated");
+
+final liveBoard = Store<Live>.accum((ctx) {
+  ctx
+    ..on(dayShown, (snapshot) async* {
+      yield Live.live(snapshot);
+    })
+    ..on(boardOutdated, (_) async* {
+      yield ctx.current.dropped(const Failure.outdated(), Duration.zero);
+    });
+  return Live.live(Snapshot(groupId: "g1", day: today));
+}, debugLabel: "liveBoard");
+
+final staleBoard = Store<Live>.accum((ctx) {
+  ctx.on(dayShown, (snapshot) async* {
+    yield Live.live(snapshot);
+  });
+  return Live.reconnecting(
     last: Snapshot(groupId: "g1", day: "2026-12-07", timezone: "Asia/Tokyo"),
     failure: const Failure.transport(code: "UNAVAILABLE", detail: ""),
     wait: const Duration(seconds: 15),
+  );
+}, debugLabel: "staleBoard");
+
+final outdatedBoard = Store<Live>.accum(
+  (_) => Live.reconnecting(
+    last: Snapshot(groupId: "g1", day: today),
+    failure: const Failure.outdated(),
+    wait: const Duration(seconds: 15),
   ),
-  debugLabel: "staleBoard",
+  debugLabel: "outdatedBoard",
 );
 
 final class Harness {
@@ -202,15 +226,22 @@ void main() {
     harness.scope.dispose();
   });
 
-  test("a refusal on the current day is retried, not dropped", () async {
+  test("a refusal on the live day is held, then resent with its key", () async {
     final api = ScriptedApi([const GrpcError.failedPrecondition("old"), null]);
-    final harness = Harness(db: db, api: api);
+    final harness = Harness(db: db, api: api, board: liveBoard);
     await harness.ready();
     await harness.scope.fire(logRequested, (
       activity: Activity.ACTIVITY_SQUATS,
       amount: 3,
     ));
-    final box = await harness.until((box) => box.pending.isEmpty);
+    await harness.until((box) => box.pending.any((p) => p.awaitingDay));
+    await harness.scope.fire(
+      dayShown,
+      Snapshot(groupId: "g1", day: today, timezone: "UTC"),
+    );
+    final box = await harness.until(
+      (box) => box.pending.isEmpty && api.keys.length > 1,
+    );
     expect(box.notices, isEmpty);
     expect(api.keys, hasLength(2));
     expect(api.keys.toSet(), hasLength(1));
@@ -281,7 +312,7 @@ void main() {
   });
 
   test(
-    "a stale board after midnight drops a refused entry of the old day",
+    "a stale board after midnight holds a refused old-day entry, then drops it",
     () async {
       const past = LogEntry(
         groupId: "g1",
@@ -297,6 +328,14 @@ void main() {
         api: api,
         board: staleBoard,
         clock: "2026-12-08",
+      );
+      final held = await harness.until(
+        (box) => box.pending.any((p) => p.awaitingDay),
+      );
+      expect(held.pending.single.failure, isNull);
+      await harness.scope.fire(
+        dayShown,
+        Snapshot(groupId: "g1", day: "2026-12-08"),
       );
       final box = await harness.until((box) => box.notices.isNotEmpty);
       expect(box.notices.single, const Notice.dayOver(past));
@@ -322,6 +361,77 @@ void main() {
     ));
     await harness.until((box) => box.pending.isEmpty && api.keys.isNotEmpty);
     expect(api.keys, ["2026-12-08/pushups/1"]);
+    await Future<void>.delayed(Duration.zero);
+    harness.scope.dispose();
+  });
+
+  test("a live board's day wins over a clock that runs ahead", () async {
+    final api = ScriptedApi([const GrpcError.failedPrecondition("day"), null]);
+    final harness = Harness(db: db, api: api, clock: "2026-12-09");
+    await harness.ready();
+    await harness.scope.fire(logRequested, (
+      activity: Activity.ACTIVITY_SQUATS,
+      amount: 8,
+    ));
+    final box = await harness.until(
+      (box) => box.pending.any((p) => p.awaitingDay),
+    );
+    expect(api.keys, ["$today/squats/1"]);
+    expect(box.pending.single.failure, isNull);
+    expect(box.notices, isEmpty);
+    expect(await db.allPending().get(), hasLength(1));
+    await Future<void>.delayed(Duration.zero);
+    harness.scope.dispose();
+  });
+
+  test("a held entry is shown as outdated once the board is", () async {
+    final api = ScriptedApi([
+      const GrpcError.failedPrecondition("old"),
+      const GrpcError.failedPrecondition("old"),
+    ], hang: true);
+    final harness = Harness(db: db, api: api, board: liveBoard);
+    await harness.ready();
+    await harness.scope.fire(logRequested, (
+      activity: Activity.ACTIVITY_PUSHUPS,
+      amount: 5,
+    ));
+    await harness.until((box) => box.pending.any((p) => p.awaitingDay));
+    await harness.scope.fire(boardOutdated, null);
+    final box = await harness.until(
+      (box) => box.pending.any((p) => p.failure != null),
+    );
+    expect(box.pending.single.failure, const Failure.outdated());
+    expect(box.pending.single.awaitingDay, isFalse);
+    expect(api.keys.toSet(), hasLength(1));
+    expect(await db.allPending().get(), hasLength(1));
+    await Future<void>.delayed(Duration.zero);
+    harness.scope.dispose();
+  });
+
+  test("a refusal is shown as outdated only when the board is", () async {
+    const entry = LogEntry(
+      groupId: "g1",
+      key: "$today/steps/2",
+      activity: Activity.ACTIVITY_STEPS,
+      amount: 100,
+      day: today,
+    );
+    await entry.keepIn(db);
+    final api = ScriptedApi([
+      const GrpcError.failedPrecondition("old"),
+    ], hang: true);
+    final harness = Harness(
+      db: db,
+      api: api,
+      board: outdatedBoard,
+      clock: "2026-12-09",
+    );
+    final box = await harness.until(
+      (box) => box.pending.any((p) => p.failure != null),
+    );
+    expect(box.pending.single.failure, const Failure.outdated());
+    expect(box.notices, isEmpty);
+    expect(await db.allPending().get(), hasLength(1));
     await Future<void>.delayed(Duration.zero);
     harness.scope.dispose();
   });

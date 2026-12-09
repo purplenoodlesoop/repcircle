@@ -4,6 +4,7 @@ import "package:caffeine/caffeine.dart";
 import "package:fast_immutable_collections/fast_immutable_collections.dart";
 import "package:repcircle/app/backoff.dart";
 import "package:repcircle/app/failure.dart";
+import "package:repcircle/board/model/live.dart";
 import "package:repcircle/board/model/log_entry.dart";
 import "package:repcircle/board/model/log_key.dart";
 import "package:repcircle/board/model/outbox.dart";
@@ -28,11 +29,14 @@ final outboxResumed = Event<void>(debugLabel: "outboxResumed");
 
 final outbox = Store<Outbox>.accum((ctx) {
   final closed = Completer<void>();
-  String? dayOf(String groupId) => switch (live(ctx).shown) {
-    final snapshot? when snapshot.groupId == groupId => calendar(
-      ctx,
-    ).current(snapshot),
+  Snapshot? liveOf(String groupId) => switch (live(ctx)) {
+    LiveOpen(:final snapshot) when snapshot.groupId == groupId => snapshot,
     _ => null,
+  };
+
+  bool outdated() => switch (live(ctx)) {
+    LiveReconnecting(failure: OutdatedFailure()) => true,
+    _ => false,
   };
 
   Stream<Outbox> send(LogEntry entry) async* {
@@ -54,21 +58,22 @@ final outbox = Store<Outbox>.accum((ctx) {
       if (closed.isCompleted) {
         return;
       }
-      final day = dayOf(entry.groupId);
+      final snapshot = liveOf(entry.groupId);
       switch (failure) {
         case TransportFailure():
           yield ctx.current.failing(entry, failure);
           await Future<void>.delayed(delay);
-        case OutdatedFailure() when day == null:
-          yield ctx.current.awaitingDay(entry);
-          return;
-        case OutdatedFailure() when day != null && entry.before(day):
+        case OutdatedFailure()
+            when snapshot != null && entry.before(snapshot.day):
           await entry.dropFrom(db);
           yield ctx.current.noting(entry, Notice.dayOver(entry));
           return;
-        case OutdatedFailure():
+        case OutdatedFailure() when snapshot == null && outdated():
           yield ctx.current.failing(entry, failure);
           await Future<void>.delayed(delay);
+        case OutdatedFailure():
+          yield ctx.current.awaitingDay(entry);
+          return;
         case RefusedFailure() || LocalFailure():
           await entry.dropFrom(db);
           yield ctx.current.noting(entry, Notice.refused(entry, failure));
@@ -92,7 +97,8 @@ final outbox = Store<Outbox>.accum((ctx) {
     }, concurrency: Concurrency.drop)
     ..on(logRequested, (draft) async* {
       final circle = currentCircle(ctx);
-      final snapshot = live(ctx).shown;
+      final board = live(ctx);
+      final snapshot = board.shown;
       if (circle == null ||
           snapshot == null ||
           snapshot.groupId != circle.groupId) {
@@ -105,7 +111,9 @@ final outbox = Store<Outbox>.accum((ctx) {
         entry = LogEntry.keyed(
           groupId: circle.groupId,
           key: LogKey(
-            day: calendar(ctx).current(snapshot),
+            day: board is LiveOpen
+                ? snapshot.day
+                : calendar(ctx).current(snapshot),
             activity: draft.activity,
             seq: seq,
           ),
@@ -123,12 +131,19 @@ final outbox = Store<Outbox>.accum((ctx) {
     }, concurrency: Concurrency.queue)
     ..on(entryQueued, send, concurrency: Concurrency.parallel)
     ..on(live, (state) async* {
-      final snapshot = state.shown;
-      if (snapshot == null) {
+      if (state case LiveReconnecting(failure: OutdatedFailure())) {
+        for (final pending in ctx.current.pending.where((p) => p.awaitingDay)) {
+          yield ctx.current.resending(pending.entry);
+          unawaited(entryQueued(ctx, pending.entry));
+        }
         return;
       }
+      if (state is! LiveOpen) {
+        return;
+      }
+      final snapshot = state.snapshot;
       for (final entry in ctx.current.awaitingIn(snapshot.groupId)) {
-        if (entry.before(calendar(ctx).current(snapshot))) {
+        if (entry.before(snapshot.day)) {
           await entry.dropFrom(database(ctx));
           yield ctx.current.noting(entry, Notice.dayOver(entry));
         } else {
