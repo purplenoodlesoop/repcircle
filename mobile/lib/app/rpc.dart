@@ -8,6 +8,8 @@ abstract interface class CircleApi {
   Future<Membership> join(JoinGroupRequest request);
 
   Future<Invite> rotate(String token);
+
+  Future<String> resolve(String invite);
 }
 
 final class Calls {
@@ -58,6 +60,12 @@ final class GrpcCircleApi implements CircleApi {
     RotateInviteRequest(),
     options: _calls.as(token),
   )).invite;
+
+  @override
+  Future<String> resolve(String invite) async => (await client.resolveInvite(
+    ResolveInviteRequest(invite: invite),
+    options: _calls.anonymous,
+  )).groupId;
 }
 
 final channel = Store<GrpcOrGrpcWebClientChannel>.accum((ctx) {

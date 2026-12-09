@@ -3,6 +3,8 @@ import "dart:convert";
 import "package:caffeine/caffeine.dart";
 import "package:drift/native.dart";
 import "package:fast_immutable_collections/fast_immutable_collections.dart";
+import "package:flutter/material.dart";
+import "package:flutter_caffeine/flutter_caffeine.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:grpc/grpc.dart";
 import "package:repcircle/app/backoff.dart";
@@ -11,21 +13,35 @@ import "package:repcircle/app/rpc.dart";
 import "package:repcircle/circle/store/circles.dart";
 import "package:repcircle/enrol/model/enrol_status.dart";
 import "package:repcircle/enrol/model/enrolment.dart";
+import "package:repcircle/enrol/model/invite_link.dart";
+import "package:repcircle/enrol/model/invite_resolution.dart";
 import "package:repcircle/enrol/store/enrol.dart";
 import "package:repcircle/enrol/store/invitation.dart";
+import "package:repcircle/enrol/widget/join_form.dart";
 import "package:repcircle/gen/repcircle/v1/group.pb.dart";
 import "package:repcircle/storage/database.dart";
 
 final class LossyApi implements CircleApi {
-  LossyApi({required this.lost, this.group});
+  LossyApi({
+    required this.lost,
+    this.group,
+    this.groups = const IMapConst({}),
+    this.resolveLost = 0,
+  });
 
   final String? group;
 
   final int lost;
 
+  final IMap<String, String> groups;
+
+  final int resolveLost;
+
   final tokens = <String>[];
 
   final invites = <String>[];
+
+  final resolved = <String>[];
 
   Membership _answer(String token) {
     tokens.add(token);
@@ -51,6 +67,19 @@ final class LossyApi implements CircleApi {
 
   @override
   Future<Invite> rotate(String token) async => Invite(code: "rotated");
+
+  @override
+  Future<String> resolve(String invite) async {
+    resolved.add(invite);
+    if (resolved.length <= resolveLost) {
+      throw const GrpcError.unavailable("response lost");
+    }
+    final group = groups[invite];
+    if (group == null) {
+      throw const GrpcError.notFound("this invite is not known");
+    }
+    return group;
+  }
 }
 
 final class FlakyDatabase extends LocalDatabase {
@@ -119,6 +148,20 @@ final class Harness {
   Future<EnrolStatus> settled() => scope
       .stream(enrolStatus)
       .firstWhere((s) => s is Enrolled || s is EnrolFailed);
+
+  Future<T> until<T>(Store<T> store, bool Function(T) done) {
+    final now = scope.read(store);
+    return done(now) ? Future.value(now) : scope.stream(store).firstWhere(done);
+  }
+
+  Future<InviteResolution> resolution() => until(
+    inviteResolution,
+    (r) =>
+        r is InviteHeld ||
+        r is InviteJoinable ||
+        r is InviteUnknown ||
+        r is InviteFailed,
+  );
 }
 
 void main() {
@@ -250,6 +293,8 @@ void main() {
     expect(shown?.groupId, "g2");
     expect(harness.scope.read(openInvitation), isNull);
     expect(harness.api.tokens, isEmpty);
+    expect(await harness.resolution(), const InviteResolution.held("g2"));
+    expect(harness.api.resolved, isEmpty);
     await Future<void>.delayed(Duration.zero);
     harness.scope.dispose();
   });
@@ -275,5 +320,123 @@ void main() {
     expect((await flaky.allCircles().get()).single.token, api.tokens.single);
     second.scope.dispose();
     await flaky.close();
+  });
+
+  for (final creator in [false, true]) {
+    test("opening a newer invite of a held circle selects it without joining "
+        "(creator: $creator)", () async {
+      for (final group in ["g1", "g2"]) {
+        await db.putCircle(
+          groupId: group,
+          memberId: "m-$group",
+          token: "t-$group",
+          invite: "old-$group",
+          name: group,
+          nickname: "Al",
+          creator: creator,
+        );
+      }
+      final api = LossyApi(lost: 0, groups: const IMapConst({"new-g2": "g2"}));
+      final harness = Harness(db: db, api: api, fragment: "#join=new-g2");
+      harness.scope.read(enrolStatus);
+      expect(await harness.resolution(), const InviteResolution.held("g2"));
+      await harness.until(
+        circles,
+        (c) => c.known.any((circle) => circle.invite == "new-g2"),
+      );
+      expect(harness.scope.read(currentCircle)?.groupId, "g2");
+      expect(harness.scope.read(openInvitation), isNull);
+      expect(api.resolved, ["new-g2"]);
+      expect(api.invites, isEmpty);
+      expect(api.tokens, isEmpty);
+      final row = await db.circleOf(groupId: "g2").getSingle();
+      expect(row.invite, "new-g2");
+      expect(row.token, "t-g2");
+      expect(row.memberId, "m-g2");
+      expect(row.creator, creator);
+      expect(await db.allCircles().get(), hasLength(2));
+      expect(await db.pendingEnrolments().get(), isEmpty);
+      harness.scope.dispose();
+    });
+  }
+
+  test("an invite of a circle not held shows the join form", () async {
+    await db.putCircle(
+      groupId: "g1",
+      memberId: "m1",
+      token: "t1",
+      invite: "inv1",
+      name: "C",
+      nickname: "Al",
+      creator: false,
+    );
+    final api = LossyApi(
+      lost: 0,
+      group: "g2",
+      groups: const IMapConst({"inv2": "g2"}),
+    );
+    final harness = Harness(db: db, api: api, fragment: "#join=inv2");
+    harness.scope.read(enrolStatus);
+    expect(await harness.resolution(), const InviteResolution.joinable("inv2"));
+    expect(
+      (await harness.until(openInvitation, (i) => i != null))?.code,
+      "inv2",
+    );
+    await harness.scope.fire(
+      enrolRequested,
+      const EnrolRequest.join(invite: "inv2", nickname: "Bo"),
+    );
+    expect(api.invites, ["inv2"]);
+    expect(harness.scope.read(enrolStatus), const EnrolStatus.enrolled("g2"));
+    expect(await db.allCircles().get(), hasLength(2));
+    harness.scope.dispose();
+  });
+
+  testWidgets("an unknown invite is reported before a nickname is asked", (
+    tester,
+  ) async {
+    final api = LossyApi(lost: 0);
+    final harness = Harness(db: db, api: api, fragment: "#join=gone");
+    final resolved = await tester.runAsync(() {
+      harness.scope.read(enrolStatus);
+      return harness.resolution();
+    });
+    expect(resolved, const InviteResolution.unknown("gone"));
+    await tester.pumpWidget(
+      Caffeine(
+        scopeFactory: (_) => harness.scope,
+        child: const MaterialApp(
+          home: Scaffold(
+            body: InvitePanel(invite: InviteLink(code: "gone")),
+          ),
+        ),
+      ),
+    );
+    expect(find.textContaining("This invite is no longer valid"), findsOne);
+    expect(find.byType(TextField), findsNothing);
+    expect(find.byType(JoinForm), findsNothing);
+    expect(api.invites, isEmpty);
+    expect(api.tokens, isEmpty);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.runAsync(() async => harness.scope.dispose());
+  });
+
+  test("a resolve lost in transport is retried", () async {
+    final api = LossyApi(
+      lost: 0,
+      groups: const IMapConst({"inv": "g9"}),
+      resolveLost: 2,
+    );
+    final harness = Harness(db: db, api: api, fragment: "#join=inv");
+    final seen = <InviteResolution>[harness.scope.read(inviteResolution)];
+    final watching = harness.scope.stream(inviteResolution).listen(seen.add);
+    expect(await harness.resolution(), const InviteResolution.joinable("inv"));
+    expect(api.resolved, ["inv", "inv", "inv"]);
+    expect(seen.whereType<InviteRetrying>(), hasLength(2));
+    expect(seen.whereType<InviteJoinable>(), hasLength(1));
+    expect(seen.last, const InviteResolution.joinable("inv"));
+    expect(api.invites, isEmpty);
+    await watching.cancel();
+    harness.scope.dispose();
   });
 }

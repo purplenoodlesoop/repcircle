@@ -24,7 +24,7 @@ class HomeScreen extends StatelessWidget {
       title: current?.title ?? "RepCircle",
       children: [
         if (invite != null)
-          JoinForm(invite: invite)
+          InvitePanel(invite: invite)
         else
           switch (known) {
             CirclesLoading() => const LinearProgressIndicator(),

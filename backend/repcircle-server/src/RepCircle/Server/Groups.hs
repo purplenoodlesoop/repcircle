@@ -2,6 +2,7 @@ module RepCircle.Server.Groups
   ( createGroup
   , joinGroup
   , rotateInvite
+  , resolveInvite
   ) where
 
 import Data.ProtoLens (defMessage)
@@ -153,6 +154,17 @@ rotateInvite env held _ = do
         pure (defMessage & #invite .~ (defMessage & #code .~ invite))
     )
     outcome
+
+resolveInvite :: (HasDb env) => env -> P.ResolveInviteRequest -> IO (Either Failure P.ResolveInviteResponse)
+resolveInvite env request
+  | T.null invite = pure (Left (JoinFailed JoinUnknownInvite))
+  | otherwise = do
+      live <- atomically (getDb env) (currentInvite (digest invite))
+      pure case live of
+        Nothing -> Left (JoinFailed JoinUnknownInvite)
+        Just found -> Right (defMessage & #groupId .~ inviteGroup found)
+ where
+  invite = request ^. #invite
 
 membership :: T.Text -> T.Text -> T.Text -> P.Membership
 membership owner member invite =

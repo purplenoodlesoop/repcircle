@@ -29,7 +29,7 @@ import RepCircle.Server.Board (logEntry, snapshot)
 import RepCircle.Server.Env (Env, Journal (..))
 import RepCircle.Server.Errors (Failure)
 import RepCircle.Server.Errors qualified as Errors
-import RepCircle.Server.Groups (createGroup, joinGroup, rotateInvite)
+import RepCircle.Server.Groups (createGroup, joinGroup, resolveInvite, rotateInvite)
 import RepCircle.Server.Secret (digest)
 import RepCircle.Server.Watch (Hub, follow, withStream)
 import Text.Read (readMaybe)
@@ -51,6 +51,7 @@ endpoints hub env =
         { createGroup = \_ request -> answer =<< createGroup env request
         , joinGroup = \_ request -> answer =<< joinGroup env request
         , rotateInvite = \context request -> answer =<< rotateInvite env (bearer context) request
+        , resolveInvite = \_ request -> answer =<< resolveInvite env request
         }
   , Rpc.endpoint
       BoardServer

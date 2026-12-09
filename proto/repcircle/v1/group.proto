@@ -6,6 +6,7 @@ service Groups {
   rpc CreateGroup(CreateGroupRequest) returns (CreateGroupResponse);
   rpc JoinGroup(JoinGroupRequest) returns (JoinGroupResponse);
   rpc RotateInvite(RotateInviteRequest) returns (RotateInviteResponse);
+  rpc ResolveInvite(ResolveInviteRequest) returns (ResolveInviteResponse);
 }
 
 message Invite {
@@ -43,4 +44,12 @@ message RotateInviteRequest {}
 
 message RotateInviteResponse {
   Invite invite = 1;
+}
+
+message ResolveInviteRequest {
+  string invite = 1;
+}
+
+message ResolveInviteResponse {
+  string group_id = 1;
 }

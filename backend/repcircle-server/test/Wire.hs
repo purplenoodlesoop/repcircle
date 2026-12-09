@@ -41,6 +41,7 @@ main = do
         , ("prop_streamLimit", prop_streamLimit)
         , ("prop_oldProtocol", prop_oldProtocol)
         , ("prop_static", prop_static)
+        , ("prop_resolveInvite", prop_resolveInvite)
         ]
   unless passed exitFailure
 
@@ -231,3 +232,14 @@ prop_static = withTests 1 $ property do
 
 standingsOf :: B.Snapshot -> [B.Standing]
 standingsOf shot = [standing | leaderboard <- shot ^. #leaderboards, leaderboard ^. #activity == B.ACTIVITY_SQUATS, standing <- leaderboard ^. #standings]
+
+prop_resolveInvite :: Property
+prop_resolveInvite = withTests 1 $ property do
+  (created, resolved, unknown) <- evalIO $ served \wire -> do
+    (creator, _) <- circle wire
+    anonymous <- groups wire protocolVersion Nothing
+    resolved <- try @Rpc.RpcError (anonymous.resolveInvite (defMessage & #invite .~ creator ^. #invite . #code))
+    unknown <- codeOf (anonymous.resolveInvite (defMessage & #invite .~ "no-such-invite"))
+    pure (creator ^. #groupId, fmap (^. #groupId) resolved, unknown)
+  either (\e -> annotateShow e.status.code >> failure) (=== created) resolved
+  unknown === Just Rpc.NotFound

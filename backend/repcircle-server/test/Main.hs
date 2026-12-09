@@ -25,7 +25,7 @@ import RepCircle.Server.Board (logEntry, snapshot)
 import RepCircle.Server.Db (withDb)
 import RepCircle.Server.Env (Broadcast (..), Clock (..), Env (..), Journal (..), Random (..))
 import RepCircle.Server.Errors (Code (..), Failure, code)
-import RepCircle.Server.Groups (createGroup, joinGroup, rotateInvite)
+import RepCircle.Server.Groups (createGroup, joinGroup, resolveInvite, rotateInvite)
 import System.Exit (exitFailure)
 import System.IO.Temp (withSystemTempDirectory)
 
@@ -41,6 +41,7 @@ main = do
         , ("prop_rotate", prop_rotate)
         , ("prop_restart", prop_restart)
         , ("prop_staleDay", prop_staleDay)
+        , ("prop_resolveInvite", prop_resolveInvite)
         ]
   unless passed exitFailure
 
@@ -268,3 +269,38 @@ prop_staleDay = withTests 20 $ property do
   void fresh === Left FailedPrecondition
   shot <- expect fromYesterday
   Map.elems (Map.filterWithKey (\(activity, _) _ -> activity == B.ACTIVITY_SQUATS) (totals shot)) === [added]
+
+prop_resolveInvite :: Property
+prop_resolveInvite = withTests 20 $ property do
+  at <- forAll genTime
+  creatorToken <- forAll (genToken 'c')
+  joinerToken <- forAll (genToken 'j')
+  unknown <- forAll (Gen.text (Range.linear 0 40) Gen.alphaNum)
+  (created, beforeRotate, afterRotate, blank, stranger, counts, written, joinerStill) <- scenario at \_ env -> do
+    journalled <- newIORef (0 :: Int)
+    let quiet = env{journal = Journal \_ -> modifyIORef' journalled (+ 1)}
+        resolve invite = coded . fmap (^. #groupId) <$> resolveInvite quiet (defMessage & #invite .~ invite)
+        count = fmap (Set.size . memberIds) <$> snapshot env creatorToken
+    created <- create env "circle" "me" "UTC" creatorToken
+    let old = either (const "") (inviteOf . (^. #membership)) created
+    _ <- join env old "friend" joinerToken
+    before <- count
+    beforeRotate <- resolve old
+    rotated <- rotateInvite env creatorToken defMessage
+    let new = either (const "") (^. #invite . #code) rotated
+    afterRotate <- (,) <$> resolve old <*> resolve new
+    blank <- resolve ""
+    stranger <- resolve unknown
+    after <- count
+    written <- readIORef journalled
+    joinerStill <- isRight <$> snapshot env joinerToken
+    pure (fmap (fst . ids . (^. #membership)) created, beforeRotate, afterRotate, blank, stranger, (coded before, coded after), written, joinerStill)
+  owner <- expect created
+  beforeRotate === Right owner
+  afterRotate === (Left NotFound, Right owner)
+  blank === Left NotFound
+  stranger === Left NotFound
+  fst counts === Right 2
+  snd counts === fst counts
+  written === 0
+  assert joinerStill
