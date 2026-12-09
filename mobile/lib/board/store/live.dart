@@ -54,9 +54,7 @@ final live = Store<Live>.accum((ctx) {
           if (held != null &&
               snapshot.name.isNotEmpty &&
               snapshot.name != held.name) {
-            unawaited(
-              ctx.fire(circleNamed, held.copyWith(name: snapshot.name)),
-            );
+            unawaited(ctx.fire(circleNamed, held.named(snapshot.name)));
           }
         }
         throw const GrpcError.unavailable("stream closed");

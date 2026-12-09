@@ -33,6 +33,8 @@ abstract class Circle with _$Circle {
       : name;
 
   Circle invitedBy(String code) => copyWith(invite: code);
+
+  Circle named(String received) => copyWith(name: received);
 }
 
 @freezed

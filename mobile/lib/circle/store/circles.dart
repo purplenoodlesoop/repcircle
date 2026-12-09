@@ -35,7 +35,7 @@ final circles = Store<Circles>.accum((ctx) {
           .where((c) => c.groupId == circle.groupId)
           .firstOrNull;
       if (held != null) {
-        yield ctx.current.withCircle(held.copyWith(name: circle.name));
+        yield ctx.current.withCircle(held.named(circle.name));
       }
     }, concurrency: Concurrency.queue);
   unawaited(circlesLoaded(ctx));
