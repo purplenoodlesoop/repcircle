@@ -13,6 +13,8 @@ final enrolled = Event<Circle>(debugLabel: "enrolled");
 
 final inviteRotated = Event<Circle>(debugLabel: "inviteRotated");
 
+final circleNamed = Event<Circle>(debugLabel: "circleNamed");
+
 final circleSelected = Event<String>(debugLabel: "circleSelected");
 
 final circles = Store<Circles>.accum((ctx) {
@@ -26,7 +28,16 @@ final circles = Store<Circles>.accum((ctx) {
     })
     ..on(inviteRotated, (circle) async* {
       yield ctx.current.withCircle(circle);
-    });
+    })
+    ..on(circleNamed, (circle) async* {
+      await database(ctx).setName(name: circle.name, groupId: circle.groupId);
+      final held = ctx.current.known
+          .where((c) => c.groupId == circle.groupId)
+          .firstOrNull;
+      if (held != null) {
+        yield ctx.current.withCircle(held.copyWith(name: circle.name));
+      }
+    }, concurrency: Concurrency.queue);
   unawaited(circlesLoaded(ctx));
   return const Circles.loading();
 }, debugLabel: "circles");

@@ -32,6 +32,8 @@ circleOf: SELECT * FROM memberships WHERE group_id = :group_id;
 
 setInvite: UPDATE memberships SET invite = :invite WHERE group_id = :group_id;
 
+setName: UPDATE memberships SET name = :name WHERE group_id = :group_id;
+
 pendingEnrolments: SELECT * FROM enrolments ORDER BY rowid;
 
 putEnrolment: INSERT OR REPLACE INTO enrolments

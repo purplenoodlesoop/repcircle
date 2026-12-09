@@ -1472,6 +1472,15 @@ abstract class _$LocalDatabase extends GeneratedDatabase {
     );
   }
 
+  Future<int> setName({required String name, required String groupId}) {
+    return customUpdate(
+      'UPDATE memberships SET name = ?1 WHERE group_id = ?2',
+      variables: [Variable<String>(name), Variable<String>(groupId)],
+      updates: {this.memberships},
+      updateKind: UpdateKind.update,
+    );
+  }
+
   Selectable<EnrolmentRow> pendingEnrolments() {
     return customSelect(
       'SELECT * FROM enrolments ORDER BY "rowid"',

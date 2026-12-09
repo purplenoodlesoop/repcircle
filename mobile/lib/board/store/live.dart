@@ -48,6 +48,16 @@ final live = Store<Live>.accum((ctx) {
         ).watch(watched.token).timeout(silence)) {
           misses = 0;
           yield Live.live(snapshot);
+          final held = circles(ctx).known
+              .where((c) => c.groupId == watched.groupId)
+              .firstOrNull;
+          if (held != null &&
+              snapshot.name.isNotEmpty &&
+              snapshot.name != held.name) {
+            unawaited(
+              ctx.fire(circleNamed, held.copyWith(name: snapshot.name)),
+            );
+          }
         }
         throw const GrpcError.unavailable("stream closed");
       } on Object catch (error) {
