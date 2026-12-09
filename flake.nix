@@ -31,6 +31,7 @@
 
   outputs =
     {
+      self,
       core-flake,
       proto-baseline,
       ai-haskell-linter,
@@ -52,8 +53,14 @@
         ./nix/proto.nix
         ./nix/pwa.nix
         ./nix/mobile.nix
+        ./nix/package.nix
+        ./nix/module-test.nix
         ./nix/checks.nix
         ./nix/tasks.nix
       ];
+      topLevel.nixosModules = rec {
+        repcircle = import ./nixos/module.nix (system: self.packages.${system});
+        default = repcircle;
+      };
     };
 }
