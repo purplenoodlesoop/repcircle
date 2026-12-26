@@ -27,6 +27,9 @@
       url = "github:purplenoodlesoop/repcircle/9448b0cf339bc3854c84dfd277c5762c30db5a8a";
       flake = false;
     };
+    # Oneofs as sealed classes, enums as Dart enums. Follows nothing: its patch
+    # is tested with its own pins.
+    protoc-gen-dart-adt.url = "github:purplenoodlesoop/protoc-gen-dart-adt";
   };
 
   outputs =
@@ -36,12 +39,14 @@
       proto-baseline,
       ai-haskell-linter,
       peculiar-rpc,
+      protoc-gen-dart-adt,
       ...
     }:
     with core-flake;
     lib.evalFlake {
       specialArgs = {
         inherit
+          protoc-gen-dart-adt
           proto-baseline
           ai-haskell-linter
           peculiar-rpc

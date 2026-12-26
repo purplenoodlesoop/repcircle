@@ -1,4 +1,9 @@
-{ pkgs, lib, ... }:
+{
+  pkgs,
+  lib,
+  protoc-gen-dart-adt,
+  ...
+}:
 let
   hp = pkgs.haskellPackages;
 
@@ -23,7 +28,9 @@ in
     proto-dart = pkgs.runCommand "repcircle-proto-dart" { } ''
       mkdir -p "$out"
       ${pkgs.protobuf}/bin/protoc \
-        --plugin=protoc-gen-dart=${pkgs.protoc-gen-dart}/bin/protoc-gen-dart \
+        --plugin=protoc-gen-dart=${
+          protoc-gen-dart-adt.packages.${pkgs.stdenv.hostPlatform.system}.default
+        }/bin/protoc-gen-dart \
         --dart_out=grpc:"$out" \
         -I ${protoSrc} \
         ${protoFiles}
